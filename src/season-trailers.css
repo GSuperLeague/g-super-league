@@ -6,6 +6,7 @@
 .season-trailers-heading h2 { display: flex; align-items: center; gap: 9px; font-size: 24px; margin: 10px 0 0; }
 .season-trailers-heading p { color: #7c8973; font-size: 11px; line-height: 1.8; margin: 10px 0 0; }
 .season-trailer-card { min-width: 0; border: 1px solid #d9e4ce; border-radius: 12px; overflow: hidden; background: #fff; }
+.season-trailer-card + .season-trailer-card { margin-top: 18px; }
 .season-trailer-card video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #091816; }
 .season-trailer-copy { padding: 21px 24px 23px; }
 .season-trailer-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #7a8d6c; font-size: 10px; }
