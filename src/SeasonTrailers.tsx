@@ -1,45 +1,78 @@
 import { Download, Film } from "lucide-react";
-import { FOOTBALL_SPIN_TRIAL_PERIOD, footballSeasonPromos } from "../lib/season-promos.ts";
+import {
+  FOOTBALL_SPIN_TRIAL_PERIOD,
+  footballSeasonPromos,
+  type SeasonPromoId,
+} from "../lib/season-promos.ts";
 import { CURRENT_SEASON } from "../lib/seasons.ts";
 import seasonOneVideo from "./assets/g-super-season-1-trailer.mp4";
 import seasonTwoVideo from "./assets/g-super-season-2-trailer.mp4";
+import seasonThreeVideo from "./assets/g-super-season-3-trailer.mp4";
 import seasonOnePoster from "./assets/g-super-season-1-poster.jpg";
 import seasonTwoPoster from "./assets/g-super-season-2-poster.jpg";
+import seasonThreePoster from "./assets/g-super-season-3-poster.jpg";
 import "./season-trailers.css";
 
-const media = {
+const media: Record<SeasonPromoId, { video: string; poster: string }> = {
   s1: { video: seasonOneVideo, poster: seasonOnePoster },
   s2: { video: seasonTwoVideo, poster: seasonTwoPoster },
+  s3: { video: seasonThreeVideo, poster: seasonThreePoster },
 };
 
 export function SeasonTrailers({
   season,
+  seasons,
   withHeading = true,
 }: {
-  season?: "s1" | "s2";
+  season?: SeasonPromoId;
+  seasons?: SeasonPromoId[];
   withHeading?: boolean;
 }) {
-  const promos = footballSeasonPromos.filter((promo) => !season || promo.id === season);
+  const promos = seasons
+    ? seasons
+        .map((id) => footballSeasonPromos.find((promo) => promo.id === id))
+        .filter((promo): promo is (typeof footballSeasonPromos)[number] => Boolean(promo))
+    : footballSeasonPromos.filter((promo) => !season || promo.id === season);
+  const single = promos.length === 1;
   return (
-    <div className={`season-showcase${season ? " is-single" : ""}`}>
+    <div className={`season-showcase${single ? " is-single" : ""}`}>
       {promos.map((promo) => {
         const current = promo.id === CURRENT_SEASON;
-        const filmLabel = "赛季短片";
+        const preview = promo.id === "s3";
+        const filmLabel = preview ? "宣传片" : "赛季短片";
+        const ariaLabel = current
+          ? "G超当前赛季"
+          : preview
+            ? "G超赛季预告"
+            : "G超第一赛季回顾";
+        const eyebrow = current
+          ? "CURRENT SEASON"
+          : preview
+            ? "NEXT SEASON"
+            : "SEASON RECAP";
+        const heading = current
+          ? "当前赛季"
+          : preview
+            ? "赛季预告"
+            : "第一赛季回顾";
+        const note = current
+          ? `北京时间 ${FOOTBALL_SPIN_TRIAL_PERIOD}允许爆冲。`
+          : preview
+            ? "下一季，场上同时会有两个球。这个赛季将会很疯狂。"
+            : "第一赛季终榜已公布。";
         return (
           <section
             className="season-trailers"
-            aria-label={current ? "G超当前赛季" : "G超第一赛季回顾"}
+            aria-label={ariaLabel}
             key={promo.id}
           >
             {withHeading && (
               <header className="season-trailers-heading">
                 <div>
-                  <span>
-                    G SUPER LEAGUE / {current ? "CURRENT SEASON" : "SEASON RECAP"}
-                  </span>
-                  <h2><Film size={21} aria-hidden="true" /> {current ? "当前赛季" : "第一赛季回顾"}</h2>
+                  <span>G SUPER LEAGUE / {eyebrow}</span>
+                  <h2><Film size={21} aria-hidden="true" /> {heading}</h2>
                 </div>
-                <p>{current ? `北京时间 ${FOOTBALL_SPIN_TRIAL_PERIOD}允许爆冲。` : "第一赛季终榜已公布。"}</p>
+                <p>{note}</p>
               </header>
             )}
             <article className={`season-trailer-card ${promo.id}`}>

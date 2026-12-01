@@ -171,7 +171,7 @@ export default function GairHome() {
           </div>
         </section>
         <HomeGallerySpotlight />
-        <SeasonTrailers season={CURRENT_SEASON} />
+        <SeasonTrailers seasons={[CURRENT_SEASON, "s3"]} />
         <LeagueAnnouncements />
         <div className="gair-section-heading">
           <div>

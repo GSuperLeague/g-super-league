@@ -4,6 +4,7 @@ import type { NewsArticle } from "./news.ts";
 
 export const FOOTBALL_FIRST_THEME = "弹反赛季";
 export const FOOTBALL_SECOND_THEME = "爆冲流";
+export const FOOTBALL_THIRD_THEME = "双球赛季";
 export const FOOTBALL_SPIN_TRIAL_PERIOD = "11 月 16 日至 18 日";
 
 export function footballSeasonLabel(season: SeasonId) {
@@ -12,8 +13,10 @@ export function footballSeasonLabel(season: SeasonId) {
   return seasonName(season);
 }
 
+export type SeasonPromoId = "s1" | "s2" | "s3";
+
 type SeasonPromo = {
-  id: "s1" | "s2";
+  id: SeasonPromoId;
   label: string;
   theme: string;
   status: string;
@@ -53,6 +56,23 @@ export const footballSeasonPromos: SeasonPromo[] = [
       body: `G超桌足第二赛季于 2026 年 11 月 16 日开赛。北京时间 ${FOOTBALL_SPIN_TRIAL_PERIOD}的比赛允许爆冲，11 月 19 日 00:00 起恢复常规规则。\n\n赛季起始分为 1200 加上第一赛季段位分超过 1200 部分的 33%，加分四舍五入。双打总分、前锋分、后卫分分别继承，单打按自己的终榜继承。\n\n下面的赛季短片展示一次完整的爆冲射门。`,
       season: "s2",
       publishedAt: SEASON_TWO_START,
+    },
+  },
+  // The third season is a preview, not a new scoring season or date boundary.
+  {
+    id: "s3",
+    label: "第三赛季预告",
+    theme: FOOTBALL_THIRD_THEME,
+    status: "敬请期待",
+    durationSeconds: 18,
+    description: "场上同时会有两个球。这个赛季将会很疯狂。",
+    article: {
+      id: "gsl-s3-double-ball-preview",
+      title: `第三赛季预告：${FOOTBALL_THIRD_THEME}，场上同时会有两个球！`,
+      summary: "G超下一赛季主题「双球赛季」：场上同时会有两个球，这个赛季将会很疯狂。",
+      body: `第三赛季预告：G超下一赛季主题为「${FOOTBALL_THIRD_THEME}」。\n\n双球赛季里，场上将同时出现两个球！左右开弓、双线攻防、中场双球对撞乃至双球连破球门——这个赛季将会很疯狂。\n\n18 秒宣传片串起双球入场、两球同时开火、中场慢镜对撞、乱战拼抢与双球破门，再落到赛季标题。目前第二赛季「${FOOTBALL_SECOND_THEME}」正在进行中，第三赛季开赛时间与具体规则另行公布。`,
+      season: "s2",
+      publishedAt: "2026-12-01T08:00:00.000Z",
     },
   },
 ];

@@ -44,7 +44,9 @@ const dateInput = (time: string) =>
     .replace(" ", "T");
 type NewsAction = { type: string; id: string; data?: unknown };
 const newsSeasonLabel = (article: NewsArticle) =>
-  footballSeasonLabel(article.season);
+  footballSeasonPromos.some((promo) => promo.id === "s3" && promo.article.id === article.id)
+    ? "第三赛季预告"
+    : footballSeasonLabel(article.season);
 
 export function News({
   league,
@@ -121,7 +123,9 @@ export function News({
           article.id === footballFirstWinArticle.id
         ? "恢复默认每日奖励公告"
         : selectedPromo
-          ? "恢复默认赛季介绍"
+          ? selectedPromo.id === "s3"
+            ? "恢复默认赛季预告"
+            : "恢复默认赛季介绍"
           : "";
   return (
     <div className={`news-page${article?.id === seasonOneReport.article.id && !editing ? " news-page-final" : ""}`}>

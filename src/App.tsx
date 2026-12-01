@@ -1011,7 +1011,11 @@ export default function Home({ modeSwitch }: { modeSwitch?: ReactNode }) {
                     }}
                     onAnalytics={() => go("analytics")}
                   />
-                  {season !== "beta" && <SeasonTrailers season={season} />}
+                  {season !== "beta" && (
+                    <SeasonTrailers
+                      seasons={season === CURRENT_SEASON ? [CURRENT_SEASON, "s3"] : [season]}
+                    />
+                  )}
                   <div className="dashboard-grid">
                     <section className="panel">
                       <div className="panel-heading">
