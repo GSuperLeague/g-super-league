@@ -9,6 +9,16 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 26 [football] Video meeting screenshot of Lu Pengrui peeking half-face with spiky hair & muted mic asking "我呀我要来吗 / 我看call我了？"
+  "3510a70b589543cb4206294a596d47037efb57a5ac5edfe8f934b173d154b55f": {
+    title: "《下午 2:32：半张脸入会，灵魂刚开机》",
+    tags: ["工位视频名场面", "静音连环发问", "刚醒炸毛发型"],
+    punchline:
+      "摄像头只精准露出半张脸、半副眼镜和一头放飞自我的炸毛刘海，左下角还挂着静音红斜杠，公屏却连弹两条灵魂拷问：“我呀我要来吗”“我看call我了？”。",
+    analysis:
+      "背景彩蛋信息量拉满：身后大屏清清楚楚写着“下午 2:32”——精准卡在午休刚醒、大脑还没完全加载的黄金迷糊时段；左右柱子贴着“不负韶华 / 乘风破浪”，右后方隔板还悄悄出镜了队友“朱泽木”的工位名牌。",
+    verdict: "肉体已经进会，发型还在午睡，灵魂正在确认自己到底该不该来。",
+  },
   // 01 [football] Sitting on office chair in gym throwing both arms up
   "4d58b6e277b8960fa0ce3ca83c507a54fc396830893c3294ad3a754e29414cfb": {
     title: "《工学椅战神：坐着也能封神》",
