@@ -8,7 +8,7 @@ import {
   type GalleryPage,
   type GalleryPhoto,
 } from "../lib/gallery.ts";
-import { GALLERY_PHOTO_CAPTIONS } from "../lib/gallery-memes.ts";
+import { GALLERY_MEME_ANALYSES, GALLERY_PHOTO_CAPTIONS } from "../lib/gallery-memes.ts";
 import { adminToken } from "./api";
 import { badmintonApiBase, badmintonToken } from "./badminton-api";
 import footballLogo from "./assets/g-super-league-logo-640.png";
@@ -166,6 +166,7 @@ function PhotoDialog({ league, photo, close, removed }: {
   const [deleting, setDeleting] = useState(false);
   const [imageState, setImageState] = useState<"loading" | "ready" | "error">("loading");
   const token = adminToken() || badmintonToken();
+  const analysis = GALLERY_MEME_ANALYSES[photo.id];
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
   async function remove() {
     if (!token || deleting || !window.confirm("删除这张照片？")) return;
@@ -195,6 +196,12 @@ function PhotoDialog({ league, photo, close, removed }: {
         </div>
         {imageState === "loading" && <p className="gallery-hint" role="status">正在加载大图…</p>}
         {imageState === "error" && <p className="gallery-error" role="alert">大图加载失败，请关闭后重新打开。</p>}
+        {analysis && <section className="gallery-photo-analysis" aria-label="Gemini 梗图解读">
+          <h3>Gemini 梗图解读</h3>
+          <p><strong>笑点直击</strong> {analysis.punchline}</p>
+          <p><strong>画面解析</strong> {analysis.analysis}</p>
+          <p><strong>Gemini 锐评</strong> {analysis.verdict}</p>
+        </section>}
         <footer><time dateTime={new Date(photo.createdAt).toISOString()}>{formatDate.format(photo.createdAt)}上传</time>
           {token && <button className="gallery-delete" onClick={() => void remove()} disabled={deleting}>删除照片</button>}
         </footer>
