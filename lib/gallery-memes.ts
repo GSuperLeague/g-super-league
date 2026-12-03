@@ -9,6 +9,86 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 34 [football] Wide gym shot through Technogym machines, both foosball tables packed with 7 players
+  "02c86c8468187673aafafe3f90bac1cdab4c044417ae639343d0273889553fa7": {
+    title: "《健身房“零器材使用率”实录》",
+    tags: ["双桌满编开战", "泰诺健沦为背景", "午休高峰期"],
+    punchline:
+      "前景是整排硬核泰诺健力量器械却空无一人，镜头往里一拉——七个人把两张桌足台围得水泄不通，全员在健身房里专攻手腕爆发力。",
+    analysis:
+      "两桌同时开火，右侧 2v2 战况焦灼，左侧单挑加场边观战，连墙上的飞镖盘都在默默吃灰。充分证明在 GAIR，最能点燃运动热情的健身器械永远是桌面足球。",
+    verdict: "老板花重金买的力量器械：怎么大家都只在两张木桌子旁边出汗？",
+  },
+  // 33 [football] Back-to-back crowded two-table match: Crocs on 1M sprint track + "BASKETBALL" hoodie playing foosball
+  "3052fa39af9d6f369f90997e7980f7f7b1673b24595d9a9df75d9154335aec3e": {
+    title: "《身穿“BASKETBALL”，脚踩洞洞鞋，心系桌足》",
+    tags: ["穿搭反差", "洞洞鞋战靴", "背靠背双开"],
+    punchline:
+      "右边老哥穿着印满大号“BASKETBALL”的黑卫衣却死死握着桌足杆，左边红衣战神脚踩一双卡其洞洞鞋稳扎 1M 跑道线——穿搭各走各的，灵魂统一归属 G超。",
+    analysis:
+      "两张球桌背靠背无缝衔接，站位紧密到几乎能感受到隔壁桌的杀气，右侧两位队友的四只手在球杆间精准错位，主打一个“空间有限，热爱无限”。",
+    verdict: "这双洞洞鞋一看就没开运动模式，但已经够拿捏全场了。",
+  },
+  // 32 [football] High-angle group gathering: 4 playing, 2 watching with drink, 1 filming in the back
+  "7fd7fd124d9b410c55fa470dfb52f69db593b40e87555a4f0159c8aaa52e53e4": {
+    title: "《四人激战，三人围观：午休最卷聚众现场》",
+    tags: ["自带观众席", "场边喝彩", "全民 G超"],
+    punchline:
+      "场上四人埋头苦战，左侧两位手捧饮品笑盈盈当起头排 VIP 观众，远端还有一位举着手机现场录像留证，仪式感直逼线下总决赛。",
+    analysis:
+      "从高机位俯拍看去，小小一张球桌就像一块高能磁铁，把路过的同事一个个吸成围观群众——打球的人在卷段位分，围观的人在等下一张表情包诞生。",
+    verdict: "每一场 G超巅峰对决，都离不开场边随时准备起哄的群众演员。",
+  },
+  // 31 [football] Badminton match uploaded in football gallery! Far-right player doing high martial-arts leg kick
+  "6abb8384f20d0b1b10157597a3dbed08f4bc75311763369c5b879aa449578951": {
+    title: "《桌足图库惊现“跨界高抬腿救球”》",
+    tags: ["跨区投递", "功夫羽毛球", "脚法清奇"],
+    punchline:
+      "明明点进了 G超桌足图库，画面里却是一场热火朝天的羽毛球双打——更绝的是最右边青衣选手为了救球，硬生生踢出一记武侠片同款凌空高抬腿。",
+    analysis:
+      "左右画风反差极大：左边白衣对手双手垂放、淡定罚站像在等开球，中间黑衣裁判员似的淡定观望，唯独最右侧这位直接把羽毛球打出了佛山无影脚的气势。",
+    verdict: "这脚法这么标准，难怪照片被系统自动归档进了“足球”图库。",
+  },
+  // 30 [football] Close-up of foosball stuck in dead center no-man's-land between red and white rods
+  "8b8110ade4055f596bc13bd959215b81eb5035a5aa27693207ec82599461759a": {
+    title: "《物理死锁：方圆三厘米无人能及的绝对死球》",
+    tags: ["桌面百慕大", "物理僵局", "全员停手"],
+    punchline:
+      "白队小人翘脚够不着，红队小人伸腿差半寸——这颗小足球精准停在了球场几何死角的“绝对安全区”，双方瞬间陷入世纪沉默。",
+    analysis:
+      "左上角已经有人彻底撒手掏出手机拍照取证！在高速攻防的 G超赛场上，没有什么比一颗静静躺在死球区、逼得四个成年人面面相觑的足球更具喜剧张力了。",
+    verdict: "这球不是停在了草皮上，是停在了物理引擎的边界 Bug 上。",
+  },
+  // 29 [football] Close-up of burgundy hoodie reaching carefully into pitch while black jacket watches grinning
+  "dc75ffd0f5460846946f45cc1c0efe7b5c82ae9117a82597dd000f37c3dca8c5": {
+    title: "《桌足微创手术：一毫米都不能偏》",
+    tags: ["死球救援", "精准摆球", "场边偷笑"],
+    punchline:
+      "前景红衣大哥低头俯身、全神贯注伸手进场解救死球，神情严谨得像在拆定时炸弹；对面黑衣老哥却歪着头一脸坏笑围观，仿佛已经算好下一秒怎么偷袭。",
+    analysis:
+      "低机位穿杆构图让红白小人成了最佳前景虚化，刚好把“认真摆球”和“憋笑看戏”两种截然不同的微表情定格在了同一条景深线上。",
+    verdict: "开球前礼貌摆正一毫米，开球后爆冲绝不留一分情。",
+  },
+  // 28 [football] Black jacket jaw-dropped roaring laughing at camera while cyan hoodie runs away raising both fists
+  "59807d30f175d82cc52b036e332467941ab1f4e0535c2e7eb29ed7f574cae62a": {
+    title: "《前排笑到下巴脱臼，后排举拳奔赴胜利》",
+    tags: ["S 级名场面", "表情失控", "双拳冲天"],
+    punchline:
+      "前排黑衣选手扶着大腿朝镜头张大嘴狂笑到五官起飞，后排青衣老哥直接高举双拳、带着动态模糊绕场狂奔——隔着屏幕都能听见满屋子回荡的“哈哈哈哈哈”。",
+    analysis:
+      "绝妙的双层喜剧结构：桌足台还孤零零亮在左下角，人已经笑散在了健身房各个角落。不用看比分表也知道，刚刚这一球绝对把全场的快乐阈值直接拉爆了。",
+    verdict: "请保存此图：这是 GAIR 超级联赛“开心指数 1000%”的官方标准照。",
+  },
+  // 27 [football] Tight action macro of 4 hands on rods, rear player's right hand in high-speed motion blur
+  "d0b17522015e828a6d5766a4670f3954ecae31751ba51181819b510bdc4f8901": {
+    title: "《手速出残影：第二赛季“爆冲流”实拍取证》",
+    tags: ["高帧率警告", "残影手速", "爆冲实录"],
+    punchline:
+      "近景四只手紧扣钢杆蓄势待发，前排双掌稳如磐石，后排搭档的右手却在快门落下的瞬间直接甩出高速残影，一看就是真把转速拉满了。",
+    analysis:
+      "没有露脸却自带高燃竞技感！冷冽不锈钢球杆、紧绷的手臂线条与模糊的发力瞬间，完美定格了 G超桌足“表面云淡风轻，手腕暗流涌动”的真实对抗强度。",
+    verdict: "相机快门：我已经尽力了，实在追不上这位哥的爆冲转速。",
+  },
   // 26 [football] Video meeting screenshot of Lu Pengrui peeking half-face with spiky hair & muted mic asking "我呀我要来吗 / 我看call我了？"
   "3510a70b589543cb4206294a596d47037efb57a5ac5edfe8f934b173d154b55f": {
     title: "《下午 2:32：半张脸入会，灵魂刚开机》",
