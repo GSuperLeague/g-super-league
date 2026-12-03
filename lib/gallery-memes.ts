@@ -13,6 +13,26 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 36 [football] Two teammates head-to-head sharing one tall iced drink with two straws ("BE DIFFERENT" hoodie)
+  "e3421148e96b469b998fbb5f00db918e6a0d713f9c9c0c34b9ed2579b78a6346": {
+    title: "《双打默契天花板：一杯两根吸管》",
+    tags: ["最佳搭档", "一杯双吸", "BE DIFFERENT"],
+    punchline:
+      "暖黄灯光下，两位好兄弟头碰头凑在同一杯饮品前，各自攥着一根吸管低头猛嘬，专注得像在共同完成一项高难度科研实验。",
+    analysis:
+      "细节全是戏：右边白卫衣胸前明晃晃印着“BE DIFFERENT”，结果两人用最经典的偶像剧同款姿势喝出了 100% 同步率；背景墙上还挂着一幅水墨小黑猪默默见证，氛围感直接拉满。",
+    verdict: "场上共守一座门，场下共饮一杯茶——这搭档默契，段位分不涨都难。",
+  },
+  // 35 [football] Bank SMS screenshot ("zhulin的资产"): 12,600 student subsidy + 128,103,876.18 balance!
+  "4fe271cae5b6f3fe929159c758df64c63a76c5c275fecef50576bd4a07b9fb71": {
+    title: "《zhulin 的资产：1.28 亿余额与一万二补贴》",
+    tags: ["亿万富翁领补贴", "数位数数到眼花", "G超最大金主"],
+    punchline:
+      "短信前半句还在朴素播报“上海交大发放学生资助 12,600.00 元”，视线往下一行扫到余额直接呼吸暂停——个十百千万十万百万千万亿，128,103,876.18 元！",
+    analysis:
+      "堪称 G超史上含金量最高的“资产公示”：卡里躺着 1.28 个小目标，依然不忘笑纳一万二补贴；别人看到这条短信还在逐位查零，全联赛球员已经开始起草第三赛季冠名赞助合同了。",
+    verdict: "一万二补贴是锦上添花，后面那九位数才是真正的“G超豪门底气”。",
+  },
   // 34 [football] Wide gym shot through Technogym machines, both foosball tables packed with 7 players
   "02c86c8468187673aafafe3f90bac1cdab4c044417ae639343d0273889553fa7": {
     title: "《健身房“零器材使用率”实录》",
