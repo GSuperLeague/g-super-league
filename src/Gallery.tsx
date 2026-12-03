@@ -8,6 +8,7 @@ import {
   type GalleryPage,
   type GalleryPhoto,
 } from "../lib/gallery.ts";
+import { GALLERY_PHOTO_CAPTIONS } from "../lib/gallery-memes.ts";
 import { adminToken } from "./api";
 import { badmintonApiBase, badmintonToken } from "./badminton-api";
 import footballLogo from "./assets/g-super-league-logo-640.png";
@@ -183,7 +184,7 @@ function PhotoDialog({ league, photo, close, removed }: {
       onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className="gallery-photo-body">
         <div className="gallery-dialog-heading">
-          <b>{leagues[league].name}</b>
+          <b>{GALLERY_PHOTO_CAPTIONS[photo.id] ?? leagues[league].name}</b>
           <button className="gallery-icon-button" aria-label="关闭照片" onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
         <div className="gallery-photo-stage">
@@ -246,11 +247,16 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
       </div>}
       {page && page.photos.length > 0 && <div className="gallery-grid">
         {page.photos.map((photo) => <figure key={photo.id} className="gallery-card">
-          <button aria-label={`查看 ${formatDate.format(photo.createdAt)}上传的照片`} onClick={() => setSelected(photo)}>
+          <button aria-label={GALLERY_PHOTO_CAPTIONS[photo.id]
+            ? `查看 ${GALLERY_PHOTO_CAPTIONS[photo.id]}`
+            : `查看 ${formatDate.format(photo.createdAt)}上传的照片`} onClick={() => setSelected(photo)}>
             <img src={thumbnailUrl(league, photo)} alt={`${leagues[league].name}照片`} loading="lazy" decoding="async" />
             <span className="gallery-enlarge"><Maximize2 size={16} /></span>
           </button>
-          <figcaption><time dateTime={new Date(photo.createdAt).toISOString()}>{formatDate.format(photo.createdAt)}</time></figcaption>
+          <figcaption>
+            {GALLERY_PHOTO_CAPTIONS[photo.id] && <><strong>{GALLERY_PHOTO_CAPTIONS[photo.id]}</strong><br /></>}
+            <time dateTime={new Date(photo.createdAt).toISOString()}>{formatDate.format(photo.createdAt)}</time>
+          </figcaption>
         </figure>)}
       </div>}
       {page?.next && !error && <div className="gallery-more"><button className="gallery-secondary" disabled={loading}

@@ -1,5 +1,9 @@
 import type { GalleryLeague, HomeGalleryItem } from "./gallery.ts";
 
+export const GALLERY_PHOTO_CAPTIONS: Partial<Record<string, string>> = {
+  "4fe271cae5b6f3fe929159c758df64c63a76c5c275fecef50576bd4a07b9fb71": "zhulin的资产",
+};
+
 export type GalleryMemeAnalysis = {
   title: string;
   tags: string[];
@@ -375,7 +379,9 @@ const FALLBACK_BY_LEAGUE: Record<GalleryLeague, GalleryMemeAnalysis> = {
 export function getGalleryMemeAnalysis(
   item: HomeGalleryItem,
 ): GalleryMemeAnalysis {
-  return GALLERY_MEME_ANALYSES[item.id] ?? FALLBACK_BY_LEAGUE[item.league];
+  const analysis = GALLERY_MEME_ANALYSES[item.id] ?? FALLBACK_BY_LEAGUE[item.league];
+  const caption = GALLERY_PHOTO_CAPTIONS[item.id];
+  return caption ? { ...analysis, title: caption } : analysis;
 }
 
 export function buildRandomOrder(
