@@ -3,6 +3,7 @@ import { assertSeasonWritable } from "./seasons.ts";
 import { applyNewsAction } from "./news.ts";
 import type { NewsArticle } from "./news.ts";
 import type { DoublesRatingPolicy } from "./rating-trueskill-v1.ts";
+import type { MatchCard } from "./discipline.ts";
 export type Team = {id:string;name:string;short:string;color:string;bio:string};
 export const dimensions=['射门','传球','控球','防守','反应','配合'];
 export type Player = {id:string;name:string;nickname:string;teamIds?:string[];teamId?:string;number:number;position:string;value:number;bio:string;photo:string;skills:number[]};
@@ -12,7 +13,7 @@ export function isTeamMember(p:Player,teamId:string){return playerTeamIds(p).inc
 export type Goal={id:string;teamId:string;playerId:string;ownGoal:boolean;minute:number;createdAt:string};
 export type MatchRoles={homeForwardId:string;homeDefenderId:string;awayForwardId:string;awayDefenderId:string};
 export type MatchSummary={homeScore:number;awayScore:number;homeForwardId:string;homeDefenderId:string;awayForwardId:string;awayDefenderId:string;recordedAt:string};
-export type Match={id:string;kind?:'regular'|'pickup';homeId:string;awayId:string;homePlayers:string[];awayPlayers:string[];time:string;round:string;status:'scheduled'|'live'|'finished';goals:Goal[];roles?:MatchRoles;summary?:MatchSummary};
+export type Match={id:string;kind?:'regular'|'pickup';homeId:string;awayId:string;homePlayers:string[];awayPlayers:string[];time:string;round:string;status:'scheduled'|'live'|'finished';goals:Goal[];roles?:MatchRoles;summary?:MatchSummary;cards?:MatchCard[]};
 export function matchTeam(teams:Team[],match:Match,id:string):Team|undefined{
  if(match.kind==='pickup'&&(id===match.homeId||id===match.awayId)){const home=id===match.homeId;return {id,name:home?'队伍A':'队伍B',short:home?'A':'B',color:home?'#365c49':'#275e9b',bio:'本场临时组队'}}
  return teams.find(t=>t.id===id);
@@ -91,7 +92,7 @@ export function applyAction(s:League,a:any):League{
   const player={id,name:str(p.name,30,true),nickname:str(p.nickname,30),teamIds,number,position:str(p.position,12,true),value:num(p.value,0,1000000),bio:str(p.bio,500),photo,skills:p.skills.map((x:unknown)=>int(x))};
   const i=s.players.findIndex(x=>x.id===id);if(i>=0)s.players[i]=player;else s.players.push(player);
  }else if(a.type==='player.delete'){
-  if(s.matches.some(m=>m.homePlayers.includes(id)||m.awayPlayers.includes(id)))fail('球员已有比赛记录，不能删除；可修改档案或转队');s.players=s.players.filter(p=>p.id!==id);
+  if(s.matches.some(m=>m.homePlayers.includes(id)||m.awayPlayers.includes(id)||m.cards?.some(card=>card.refereeId===id)))fail('球员已有比赛记录，不能删除；可修改档案或转队');s.players=s.players.filter(p=>p.id!==id);
  }else if(a.type==='match.save'){
   const p=a.data;const old=s.matches.find(m=>m.id===id);if(old&&old.status!=='scheduled')fail('仅未开赛的赛程可以编辑');
   const {kind,homeId,awayId}=matchIdentity(s,id,p,old);
@@ -116,9 +117,31 @@ export function applyAction(s:League,a:any):League{
   for(const [ids,teamId,oldRoster] of [[[homeForwardId,homeDefenderId],homeId,old?.homePlayers||[]],[[awayForwardId,awayDefenderId],awayId,old?.awayPlayers||[]]] as [string[],string,string[]][]){
    if(!ids.every(pid=>s.players.some(player=>player.id===pid&&(kind==='pickup'||isTeamMember(player,teamId)||oldRoster.includes(pid)))))fail('请选择所属球队的球员，或该场比赛已有的出场球员');
   }
+  if(old?.cards?.some(card=>!allIds.includes(card.playerId)))fail('请先撤销被移除球员的本场判罚记录，再调整阵容');
   const summary:MatchSummary={homeScore:int(p.homeScore,0,999),awayScore:int(p.awayScore,0,999),homeForwardId,homeDefenderId,awayForwardId,awayDefenderId,recordedAt:new Date().toISOString()};
-  const m:Match={id,kind,homeId,awayId,time,round:str(p.round,30,true),homePlayers:[homeForwardId,homeDefenderId],awayPlayers:[awayForwardId,awayDefenderId],status:'finished',goals:[],summary};
+  const m:Match={id,kind,homeId,awayId,time,round:str(p.round,30,true),homePlayers:[homeForwardId,homeDefenderId],awayPlayers:[awayForwardId,awayDefenderId],status:'finished',goals:[],summary,...(old?.cards&&{cards:old.cards})};
   if(old)s.matches[s.matches.indexOf(old)]=m;else s.matches.push(m);
+ }else if(a.type==='match.card.add'||a.type==='match.card.delete'){
+  const match=s.matches.find(m=>m.id===id);
+  if(!match||match.status==='scheduled')return fail('判罚只能登记在进行中或已完赛的比赛');
+  if(a.type==='match.card.delete'){
+   const cardId=str(a.cardId,80,true);
+   match.cards=(match.cards??[]).filter(card=>card.id!==cardId);
+  }else{
+   const p=a.data;
+   const cardId=str(p?.id,80,true);
+   const cards=match.cards??[];
+   if(cards.some(card=>card.id===cardId))return s;
+   if(cards.length>=100)fail('本场判罚记录已达上限');
+   const playerId=str(p.playerId,80,true);
+   if(!match.homePlayers.includes(playerId)&&!match.awayPlayers.includes(playerId))fail('请选择本场出场球员');
+   const color=p.color;
+   if(color!=='yellow'&&color!=='red')return fail('请选择黄牌或红牌');
+   const refereeId=str(p.refereeId??'',80),refereeName=str(p.refereeName??'',40);
+   if(refereeId&&(!s.players.some(player=>player.id===refereeId)||refereeName))fail('请选择一位裁判');
+   const note=str(p.note??'',160);
+   match.cards=[...cards,{id:cardId,playerId,color,...(refereeId&&{refereeId}),...(refereeName&&{refereeName}),...(note&&{note})}];
+  }
  }else if(a.type==='match.delete'){s.matches=s.matches.filter(m=>m.id!==id)
  }else if(a.type==='settings.save'){
   const p=a.data;s.settings={season:str(p.season,30,true),win:int(p.win,0,10),draw:int(p.draw,0,10),loss:int(p.loss,0,10)};

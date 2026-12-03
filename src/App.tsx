@@ -1,4 +1,5 @@
 import { LiveMatchForm, OwnGoalsPage } from "./LiveMatch";
+import { DisciplinePage, MatchDiscipline } from "./Discipline";
 import {
   RankLeaders,
   PlayerDirectory,
@@ -88,6 +89,7 @@ type Page =
   | "table"
   | "analytics"
   | "ownGoals"
+  | "discipline"
   | "players"
   | "teams"
   | "settings";
@@ -99,6 +101,7 @@ const nav = [
   { id: "table", label: "球队积分榜", icon: Trophy },
   { id: "analytics", label: "赛场数据", icon: BarChart3 },
   { id: "ownGoals", label: "乌龙球榜", icon: Undo2 },
+  { id: "discipline", label: "判罚榜", icon: Flag },
   { id: "players", label: "球员档案", icon: Users },
   { id: "teams", label: "球队管理", icon: Shield },
 ];
@@ -359,11 +362,11 @@ export function Modal({
     </div>
   );
 }
-export default function Home({ modeSwitch }: { modeSwitch?: ReactNode }) {
+export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode; routePage?: string }) {
   const [rawLeague, setS] = useState<League>(emptyLeague),
     [loaded, setLoaded] = useState(false),
     [online, setOnline] = useState(true),
-    [page, setPage] = useState<Page>("overview"),
+    [page, setPage] = useState<Page>(() => routePage === "discipline" ? "discipline" : "overview"),
     [dialog, setDialog] = useState<Dialog | null>(null),
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
@@ -456,6 +459,13 @@ export default function Home({ modeSwitch }: { modeSwitch?: ReactNode }) {
     setSelectedPlayer(null);
     setSelectedMatch(null);
   };
+  useEffect(() => {
+    if (routePage === "discipline") {
+      setPage("discipline");
+      setSelectedMatch(null);
+      setSelectedPlayer(null);
+    }
+  }, [routePage]);
   const close = useCallback(() => setDialog(null), []);
   const team = (id: string) => {
     const t = s.teams.find((t) => t.id === id);
@@ -1080,6 +1090,12 @@ export default function Home({ modeSwitch }: { modeSwitch?: ReactNode }) {
                   </div>
                 </>
               )}
+              {page === "discipline" && (
+                <DisciplinePage league={s} onPlayer={(id) => {
+                  go("players");
+                  setSelectedPlayer(id);
+                }} />
+              )}
               {page === "ownGoals" && (
                 <OwnGoalsPage
                   league={s}
@@ -1701,6 +1717,19 @@ export default function Home({ modeSwitch }: { modeSwitch?: ReactNode }) {
                       ))}
                     </section>
                   </div>
+                  {current.status !== "scheduled" && <MatchDiscipline
+                    key={current.id}
+                    match={current}
+                    players={s.players}
+                    editable={isAdmin && !(season === "beta" && rawLeague.seasonArchives?.beta?.lockedAt)}
+                    busy={busy}
+                    onAdd={(card) => mutate({ type: "match.card.add", id: current.id, data: card }, false)}
+                    onRemove={(card) => confirm(
+                      "撤销这条判罚？",
+                      "球员和裁判的出牌数量会同步更新。",
+                      { type: "match.card.delete", id: current.id, cardId: card.id },
+                    )}
+                  />}
                   <div className="delete-match">
                     <span>
                       误建的比赛可以删除，相关比分和个人进球也将一并移除。
