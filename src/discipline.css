@@ -1,0 +1,20 @@
+.discipline-tabs { flex-wrap: wrap; }
+.discipline-tabs + .panel, .match-discipline { margin-top: 16px; }
+.discipline-events { list-style: none; margin: 0; padding: 0; }
+.discipline-events li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid #edf0e9;
+}
+.discipline-events small { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.discipline-card { border-radius: 5px; padding: 4px 8px; font-size: 13px; font-weight: 650; }
+.discipline-card.is-yellow { background: #f7e6a9; color: #684a0a; }
+.discipline-card.is-red { background: #fae3dc; color: #80332b; }
+.discipline-form { border-top: 1px solid #edf0e9; }
+.discipline-form > .btn { margin-top: 14px; }
+@media (max-width: 600px) {
+  .discipline-events li { padding-inline: 14px; }
+}

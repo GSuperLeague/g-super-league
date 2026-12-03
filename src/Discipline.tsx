@@ -1,0 +1,150 @@
+import { useState } from "react";
+import { Flag, Trash2 } from "lucide-react";
+import { countDiscipline, rankCards } from "../lib/discipline.ts";
+import type { CardSort, MatchCard } from "../lib/discipline.ts";
+import type { League, Match, Player } from "../lib/league.ts";
+import "./discipline.css";
+
+const colors = { yellow: "黄牌", red: "红牌" };
+const boards = [["yellow", "黄牌榜"], ["red", "红牌榜"], ["referees", "裁判榜"]] as const;
+const refereeSorts = [["total", "总出牌"], ["yellow", "黄牌"], ["red", "红牌"]] as const;
+type Board = typeof boards[number][0];
+
+export function DisciplinePage({ league, onPlayer }: { league: League; onPlayer: (id: string) => void }) {
+  const [board, setBoard] = useState<Board>("yellow");
+  const [refereeSort, setRefereeSort] = useState<CardSort>("total");
+  const { players, referees, unknownReferee } = countDiscipline(league);
+  const byReferee = board === "referees";
+  const rows = byReferee ? rankCards(referees, refereeSort) : rankCards(players, board);
+  const heading = boards.find(([id]) => id === board)?.[1];
+
+  return (
+    <>
+      <div className="page-heading">
+        <div><h1>判罚榜</h1><p>统计当前所选赛季中已登记的黄牌和红牌，同数并列。</p></div>
+      </div>
+      <div className="tabs discipline-tabs" aria-label="判罚榜类别">
+        {boards.map(([id, label]) => (
+          <button key={id} className={board === id ? "active" : ""} aria-pressed={board === id}
+            onClick={() => setBoard(id)}>{label}</button>
+        ))}
+      </div>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>{heading}</h2>
+          {byReferee && <div className="tabs discipline-tabs" aria-label="裁判出牌排序">
+            {refereeSorts.map(([id, label]) => (
+              <button key={id} className={refereeSort === id ? "active" : ""} aria-pressed={refereeSort === id}
+                onClick={() => setRefereeSort(id)}>{label}</button>
+            ))}
+          </div>}
+        </div>
+        {rows.length ? (
+          <div className="own-table-scroll"><table className="own-table">
+            <thead><tr>
+              <th scope="col">排名</th><th scope="col">{byReferee ? "裁判" : "球员"}</th>
+              {byReferee && <><th scope="col">黄牌</th><th scope="col">红牌</th></>}
+              <th scope="col">{byReferee ? "合计" : colors[board]}</th>
+            </tr></thead>
+            <tbody>{rows.map(row => (
+              <tr key={row.id}>
+                <td>{row.rank}</td>
+                <td>{byReferee || !league.players.some(player => player.id === row.id) ? row.name
+                  : <button className="own-person" onClick={() => onPlayer(row.id)}><b>{row.name}</b></button>}</td>
+                {byReferee && <><td>{row.yellow}</td><td>{row.red}</td></>}
+                <td><strong>{byReferee ? row.total : row[board]}</strong></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        ) : (
+          <div className="empty"><Flag size={26} aria-hidden="true" />
+            <h3>{byReferee ? "暂无可排名的裁判出牌记录" : `暂无${colors[board]}记录`}</h3>
+            <p>管理员可在比赛详情的「本场判罚」登记。</p>
+          </div>
+        )}
+        {byReferee && unknownReferee > 0 && (
+          <div className="panel-note">{unknownReferee} 张牌的裁判待核，已计入球员榜。</div>
+        )}
+      </section>
+    </>
+  );
+}
+
+export function MatchDiscipline({
+  match, players, editable, busy, onAdd, onRemove,
+}: {
+  match: Match;
+  players: Player[];
+  editable: boolean;
+  busy: boolean;
+  onAdd: (card: MatchCard) => Promise<boolean>;
+  onRemove: (card: MatchCard) => void;
+}) {
+  const [referee, setReferee] = useState("");
+  const cards = match.cards ?? [];
+  const rosterIds = new Set([...match.homePlayers, ...match.awayPlayers]);
+  const roster = players.filter(player => rosterIds.has(player.id));
+  const name = (id: string) => players.find(player => player.id === id)?.name ?? "已归档球员";
+  const otherReferee = referee === "other";
+
+  return (
+    <section className="panel match-discipline">
+      <div className="panel-heading"><h2>本场判罚</h2><span className="muted">{cards.length} 张</span></div>
+      {cards.length ? (
+        <ul className="discipline-events">
+          {cards.map(card => <li key={card.id}>
+            <span className={`discipline-card is-${card.color}`}>{colors[card.color]}</span>
+            <div>
+              <b>{name(card.playerId)}</b>
+              <small>裁判 {card.refereeId ? name(card.refereeId) : card.refereeName || "待核"}</small>
+              {card.note && <small>{card.note}</small>}
+            </div>
+            {editable && <button type="button" className="icon-btn" disabled={busy}
+              aria-label={`撤销${name(card.playerId)}的${colors[card.color]}`} onClick={() => onRemove(card)}>
+              <Trash2 size={15} />
+            </button>}
+          </li>)}
+        </ul>
+      ) : <p className="panel-note">本场暂无已登记的判罚。</p>}
+      {editable && (
+        <form className="entity-form discipline-form" onSubmit={async event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          const saved = await onAdd({
+            id: crypto.randomUUID(),
+            playerId: String(data.get("playerId") ?? ""),
+            color: data.get("color") === "red" ? "red" : "yellow",
+            refereeId: otherReferee ? undefined : referee || undefined,
+            refereeName: otherReferee ? String(data.get("refereeName") ?? "") : undefined,
+            note: String(data.get("note") ?? ""),
+          });
+          if (saved) {
+            const note = form.elements.namedItem("note");
+            if (note instanceof HTMLInputElement) note.value = "";
+          }
+        }}>
+          <div className="form-grid">
+            <label>受罚球员<select name="playerId" required defaultValue="">
+              <option value="">选择本场球员</option>
+              {roster.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}
+            </select></label>
+            <label>牌色<select name="color" defaultValue="yellow">
+              <option value="yellow">黄牌</option><option value="red">红牌</option>
+            </select></label>
+            <label>裁判<select value={referee} onChange={event => setReferee(event.target.value)}>
+              <option value="">暂未记录</option>
+              {players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}
+              <option value="other">其他裁判</option>
+            </select></label>
+            {otherReferee && <label>裁判姓名<input name="refereeName" required maxLength={40} /></label>}
+            <label>判罚备注（选填）<input name="note" maxLength={160} /></label>
+          </div>
+          <button type="submit" className="btn primary" disabled={busy || !roster.length}>
+            <Flag size={16} aria-hidden="true" />登记判罚
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
