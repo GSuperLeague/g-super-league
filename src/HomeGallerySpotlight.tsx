@@ -296,21 +296,22 @@ export function HomeGallerySpotlight() {
     Math.max(0, ((AUTO_SWITCH_MS - remainingMs) / AUTO_SWITCH_MS) * 100),
   );
   const meme = currentItem ? getGalleryMemeAnalysis(currentItem) : null;
+  const provider = meme?.provider ?? "Gemini";
   const meta = currentItem ? LEAGUE_META[currentItem.league] : null;
 
   return (
     <section
       className="home-spotlight"
-      aria-label="赛场梗图精选与 Gemini 解读"
+      aria-label="赛场梗图精选与解读"
     >
       <header className="home-spotlight-head">
         <div>
           <span className="gair-eyebrow home-spotlight-eyebrow">
-            <GeminiStarIcon size={14} /> MATCHDAY MEME THEATER · GEMINI 梗图解读
+            <GeminiStarIcon size={14} /> MATCHDAY MEME THEATER · 梗图解读
           </span>
           <h2>赛场名场面 · 随机盲盒</h2>
           <p>
-            每次随机抽取一张图库名场面，搭配 Gemini 深度笑点解析；每 30 秒自动切下一张，点击图片立刻抽下一张。
+            每 30 秒随机切换一张梗图。点击图片立即换一张。
           </p>
         </div>
         <div className="home-spotlight-controls">
@@ -414,12 +415,12 @@ export function HomeGallerySpotlight() {
 
             <article
               className="home-spotlight-commentary"
-              aria-label="Gemini 梗图解读"
+              aria-label={`${provider} 梗图解读`}
             >
               <div className="gemini-badge-row">
                 <span className="gemini-badge">
                   <GeminiStarIcon size={15} />
-                  <span>Gemini 梗图解读</span>
+                  <span>{provider} 梗图解读</span>
                 </span>
                 <span className="home-spotlight-timer-pill">
                   {remainingSeconds}s 后随机切换
@@ -449,7 +450,7 @@ export function HomeGallerySpotlight() {
               </div>
 
               <blockquote className="gemini-verdict">
-                <b>Gemini 锐评</b>
+                <b>{provider} 锐评</b>
                 <p>“{meme.verdict}”</p>
               </blockquote>
 
