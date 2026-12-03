@@ -1,4 +1,5 @@
 import type { League } from "./league.ts";
+import { matchSeason, type SeasonId } from "./seasons.ts";
 
 export type CardColor = "yellow" | "red";
 
@@ -20,9 +21,16 @@ export type CardCount = {
 };
 
 export type CardSort = "total" | CardColor;
+export type DisciplineRange = "all" | SeasonId;
 
-export function countDiscipline(league: League) {
-  const names = new Map(league.players.map(({ id, name }) => [id, name]));
+export function countDiscipline(league: League, range?: DisciplineRange) {
+  const archive = range && league.seasonArchives?.beta;
+  const currentMatches = archive
+    ? league.matches.filter(match => matchSeason(match.time) !== "beta")
+    : league.matches;
+  const matches = [...(archive ? archive.matches : []), ...currentMatches];
+  const roster = [...(archive ? archive.players : []), ...league.players];
+  const names = new Map(roster.map(({ id, name }) => [id, name]));
   const players = new Map<string, CardCount>();
   const referees = new Map<string, CardCount>();
   let unknownReferee = 0;
@@ -34,8 +42,8 @@ export function countDiscipline(league: League) {
     map.set(id, row);
   }
 
-  for (const match of league.matches) {
-    if (match.status === "scheduled") continue;
+  for (const match of matches) {
+    if (match.status === "scheduled" || (range && range !== "all" && matchSeason(match.time) !== range)) continue;
     for (const card of match.cards ?? []) {
       count(players, card.playerId, names.get(card.playerId) ?? "已归档球员", card.color);
       if (card.refereeId) {
