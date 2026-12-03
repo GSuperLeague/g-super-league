@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyAction, emptyLeague } from "../lib/league.ts";
-import { leagueForSeason } from "../lib/analytics.ts";
+import { archiveBetaLeague, leagueForSeason } from "../lib/analytics.ts";
 import { countDiscipline, rankCards } from "../lib/discipline.ts";
 
 const lineup = {
@@ -75,4 +75,22 @@ test("cards cannot be added to a scheduled match", () => {
     round: lineup.round, time: lineup.time,
   } });
   assert.throws(() => applyAction(league, card("a", {}, "later")), /进行中或已完赛/);
+});
+
+test("the cumulative view includes each season and counts archived beta matches once", () => {
+  const league = fixture();
+  applyAction(league, result("beta-match", { time: "2026-10-20T11:00:00Z" }));
+  applyAction(league, result("first-season", { time: "2026-11-09T11:00:00Z" }));
+  applyAction(league, card("beta-card", {}, "beta-match"));
+  applyAction(league, card("first-card", {}, "first-season"));
+  applyAction(league, card("second-card", { color: "red" }));
+  const archived = archiveBetaLeague(league, {
+    lockedAt: "2026-11-02T00:00:00+08:00", sourceRevision: 1, sourceCommit: "fixture",
+  });
+  const totals = (range: Parameters<typeof countDiscipline>[1]) =>
+    countDiscipline(archived, range).players.map(({ yellow, red }) => [yellow, red]);
+  assert.deepEqual(totals("beta"), [[1, 0]]);
+  assert.deepEqual(totals("s1"), [[1, 0]]);
+  assert.deepEqual(totals("s2"), [[0, 1]]);
+  assert.deepEqual(totals("all"), [[2, 1]]);
 });

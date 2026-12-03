@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Flag, Trash2 } from "lucide-react";
 import { countDiscipline, rankCards } from "../lib/discipline.ts";
-import type { CardSort, MatchCard } from "../lib/discipline.ts";
+import type { CardSort, DisciplineRange, MatchCard } from "../lib/discipline.ts";
+import { SEASONS, type SeasonId } from "../lib/seasons.ts";
 import type { League, Match, Player } from "../lib/league.ts";
 import "./discipline.css";
 
@@ -10,10 +11,16 @@ const boards = [["yellow", "黄牌榜"], ["red", "红牌榜"], ["referees", "裁
 const refereeSorts = [["total", "总出牌"], ["yellow", "黄牌"], ["red", "红牌"]] as const;
 type Board = typeof boards[number][0];
 
-export function DisciplinePage({ league, onPlayer }: { league: League; onPlayer: (id: string) => void }) {
+export function DisciplinePage({ league, onPlayer }: {
+  league: League;
+  onPlayer: (id: string, season?: SeasonId) => void;
+}) {
+  const [range, setRange] = useState<DisciplineRange>("all");
   const [board, setBoard] = useState<Board>("yellow");
   const [refereeSort, setRefereeSort] = useState<CardSort>("total");
-  const { players, referees, unknownReferee } = countDiscipline(league);
+  const { players, referees, unknownReferee } = countDiscipline(league, range);
+  const yellowCards = players.reduce((sum, row) => sum + row.yellow, 0);
+  const redCards = players.reduce((sum, row) => sum + row.red, 0);
   const byReferee = board === "referees";
   const rows = byReferee ? rankCards(referees, refereeSort) : rankCards(players, board);
   const heading = boards.find(([id]) => id === board)?.[1];
@@ -21,7 +28,15 @@ export function DisciplinePage({ league, onPlayer }: { league: League; onPlayer:
   return (
     <>
       <div className="page-heading">
-        <div><h1>判罚榜</h1><p>统计当前所选赛季中已登记的黄牌和红牌，同数并列。</p></div>
+        <div><h1>判罚榜</h1><p>已登记黄牌 {yellowCards} 张、红牌 {redCards} 张。同数并列。</p></div>
+      </div>
+      <div className="tabs discipline-tabs discipline-ranges" aria-label="判罚统计范围">
+        <button className={range === "all" ? "active" : ""} aria-pressed={range === "all"}
+          onClick={() => setRange("all")}>所有赛季累计</button>
+        {SEASONS.map(({ id, name }) => (
+          <button key={id} className={range === id ? "active" : ""} aria-pressed={range === id}
+            onClick={() => setRange(id)}>{name}</button>
+        ))}
       </div>
       <div className="tabs discipline-tabs" aria-label="判罚榜类别">
         {boards.map(([id, label]) => (
@@ -50,7 +65,7 @@ export function DisciplinePage({ league, onPlayer }: { league: League; onPlayer:
               <tr key={row.id}>
                 <td>{row.rank}</td>
                 <td>{byReferee || !league.players.some(player => player.id === row.id) ? row.name
-                  : <button className="own-person" onClick={() => onPlayer(row.id)}><b>{row.name}</b></button>}</td>
+                  : <button className="own-person" onClick={() => onPlayer(row.id, range === "all" ? undefined : range)}><b>{row.name}</b></button>}</td>
                 {byReferee && <><td>{row.yellow}</td><td>{row.red}</td></>}
                 <td><strong>{byReferee ? row.total : row[board]}</strong></td>
               </tr>

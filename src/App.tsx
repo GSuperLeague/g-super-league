@@ -748,7 +748,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                   ? "实时同步"
                   : "连接中断"}
             </span>
-            <SeasonPicker
+            {page !== "discipline" && <SeasonPicker
               value={season}
               onChange={(id) => {
                 setSeason(id);
@@ -757,7 +757,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                 setQuery("");
                 setTeamFilter("");
               }}
-            />
+            />}
             <button
               className="top-avatar"
               aria-label="联赛设置"
@@ -1091,7 +1091,8 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                 </>
               )}
               {page === "discipline" && (
-                <DisciplinePage league={s} onPlayer={(id) => {
+                <DisciplinePage league={rawLeague} onPlayer={(id, targetSeason) => {
+                  if (targetSeason) setSeason(targetSeason);
                   go("players");
                   setSelectedPlayer(id);
                 }} />

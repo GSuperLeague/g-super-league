@@ -1,4 +1,5 @@
 .discipline-tabs { flex-wrap: wrap; }
+.discipline-ranges { margin-bottom: 12px; }
 .discipline-tabs + .panel, .match-discipline { margin-top: 16px; }
 .discipline-events { list-style: none; margin: 0; padding: 0; }
 .discipline-events li {
