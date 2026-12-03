@@ -43,9 +43,9 @@ test("buildRandomOrder avoids repeating the previous item at cycle boundary", ()
   assert.deepEqual(buildRandomOrder(1, 0), [0]);
 });
 
-test("all pre-authored Gemini meme analyses are complete and fallback works for new photos", () => {
+test("all pre-authored gallery meme analyses are complete and fallback works for new photos", () => {
   const entries = Object.entries(GALLERY_MEME_ANALYSES);
-  assert.equal(entries.length, 36);
+  assert.equal(entries.length, 37);
   for (const [id, analysis] of entries) {
     assert.match(id, /^[0-9a-f]{64}$/);
     assert.ok(analysis.title.length > 0);

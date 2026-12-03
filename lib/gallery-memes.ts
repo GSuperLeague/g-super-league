@@ -11,9 +11,20 @@ export type GalleryMemeAnalysis = {
   punchline: string;
   analysis: string;
   verdict: string;
+  provider?: "Gemini" | "ChatGPT";
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  "b86b1b396eeea35085ec38a850168b04a21c330e933c2ea9b0875e67fa6bf54e": {
+    title: "keyang和junjie暧昧瞬间",
+    tags: ["饭桌双打", "双吸管战术", "偶像剧机位"],
+    punchline:
+      "红衣这边笑着抬手，白衣那边低头找吸管。杯子往中间一放，饭桌上也排出了双打阵型。",
+    analysis:
+      "两根吸管朝两边弯，红白卫衣刚好各占半边，墙上的小猪还从中间露了个脸。拍得这么巧，难怪一张喝饮料的抓拍有了偶像剧花絮的味道。",
+    verdict: "本场最佳搭档奖，颁给两根吸管。",
+    provider: "ChatGPT",
+  },
   // 36 [football] Two teammates head-to-head sharing one tall iced drink with two straws ("BE DIFFERENT" hoodie)
   "e3421148e96b469b998fbb5f00db918e6a0d713f9c9c0c34b9ed2579b78a6346": {
     title: "《双打默契天花板：一杯两根吸管》",
