@@ -1,6 +1,7 @@
 import type { GalleryLeague, HomeGalleryItem } from "./gallery.ts";
 
 export const GALLERY_PHOTO_CAPTIONS: Partial<Record<string, string>> = {
+  "47e82deb0dc3396058b4c6a1e20bdfb1a63426aa4150d849382172d8fde2a0e0": "亿元先生的甜点局",
   "b86b1b396eeea35085ec38a850168b04a21c330e933c2ea9b0875e67fa6bf54e": "keyang和junjie暧昧瞬间",
   "4fe271cae5b6f3fe929159c758df64c63a76c5c275fecef50576bd4a07b9fb71": "zhulin的资产",
 };
@@ -15,6 +16,16 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  "47e82deb0dc3396058b4c6a1e20bdfb1a63426aa4150d849382172d8fde2a0e0": {
+    title: "亿元先生的甜点局",
+    tags: ["甜点上桌", "糖粉云朵", "群聊接龙"],
+    punchline:
+      "卡片刚写完「黄昏般的云朵，是浪漫的开端」，群里下一拍就接上了两句「亿元先生的生活我的梦」。",
+    analysis:
+      "撒着糖粉的甜点从铜杯里探出一大截，小勺在木托盘边等着。照片拍出了菜单的氛围，群里的复读把它接成了「亿元先生」的番外。",
+    verdict: "全场都在做梦，只有勺子已经就位。",
+    provider: "ChatGPT",
+  },
   "b86b1b396eeea35085ec38a850168b04a21c330e933c2ea9b0875e67fa6bf54e": {
     title: "keyang和junjie暧昧瞬间",
     tags: ["饭桌双打", "双吸管战术", "偶像剧机位"],
