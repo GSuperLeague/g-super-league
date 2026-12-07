@@ -1,6 +1,9 @@
 import type { GalleryLeague, HomeGalleryItem } from "./gallery.ts";
 
 export const GALLERY_PHOTO_CAPTIONS: Partial<Record<string, string>> = {
+  "e539a322a28dec5e20e6dd5068b87b41195378db13373b86ecce331060f347f5": "快快请起，比赛继续",
+  "49b0e15a3dc0b062e6a1ed44768066255f5152f350d7cfe1dd0657fe78f185a1": "陆院长，您能听到吗？",
+  "bf72dc8260345c58611f5ed5a1804e7314e1b34e9b78f83c85a129ff2ed92d29": "LKY ♥ YJJ 白板版",
   "47e82deb0dc3396058b4c6a1e20bdfb1a63426aa4150d849382172d8fde2a0e0": "亿元先生的甜点局",
   "b86b1b396eeea35085ec38a850168b04a21c330e933c2ea9b0875e67fa6bf54e": "keyang和junjie暧昧瞬间",
   "4fe271cae5b6f3fe929159c758df64c63a76c5c275fecef50576bd4a07b9fb71": "zhulin的资产",
@@ -16,6 +19,36 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  "e539a322a28dec5e20e6dd5068b87b41195378db13373b86ecce331060f347f5": {
+    title: "快快请起，比赛继续",
+    tags: ["圆凳出战", "双膝就位", "快快请起"],
+    punchline:
+      "双膝跪在圆凳上，两只手还握着球杆。群里看到这一幕，先来了一句「快快请起」。",
+    analysis:
+      "镜头里后面的队友还站着，前面的选手已经把圆凳搬到桌边。往上看是正常对位，往下看才知道群友为什么改口。",
+    verdict: "凳子负责撑场，双手负责控球。",
+    provider: "ChatGPT",
+  },
+  "49b0e15a3dc0b062e6a1ed44768066255f5152f350d7cfe1dd0657fe78f185a1": {
+    title: "陆院长，您能听到吗？",
+    tags: ["飞书妙记", "说话人误识别", "陆院长接龙"],
+    punchline:
+      "上一行问「陆院长，你能听到吗？」，下一行的「可以的。」被妙记标到了陆鹏睿名下。",
+    analysis:
+      "这句应答实际来自陆奇院长。问话、应答和错位的说话人标签挨在一起，截图一发，群里就接起了「陆院长✋😭✋」。",
+    verdict: "麦克风测试通过，说话人识别丢了一分。",
+    provider: "ChatGPT",
+  },
+  "bf72dc8260345c58611f5ed5a1804e7314e1b34e9b78f83c85a129ff2ed92d29": {
+    title: "LKY ♥ YJJ 白板版",
+    tags: ["白板留言", "LKY ♥ YJJ", "双打名场面"],
+    punchline:
+      "海报和照片都用磁扣贴得整整齐齐，旁边有人直接在白板上写了「LKY ♥ YJJ」。",
+    analysis:
+      "两个缩写竖着排，中间就画了颗小心。周围的照片都有磁扣，它靠这几笔就抢到了最显眼的位置。",
+    verdict: "这对双打搭档，先在白板占了一个位置。",
+    provider: "ChatGPT",
+  },
   "47e82deb0dc3396058b4c6a1e20bdfb1a63426aa4150d849382172d8fde2a0e0": {
     title: "亿元先生的甜点局",
     tags: ["甜点上桌", "糖粉云朵", "群聊接龙"],
