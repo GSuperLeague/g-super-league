@@ -31,12 +31,12 @@
 }
 
 .main-shell:has(.news-page-s2-final) .season-picker {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #f1f5f9;
+  color: #9fb0c7;
 }
 
 .main-shell:has(.news-page-s2-final) .season-picker select {
+  background: #141e2e;
+  border-color: rgba(255, 255, 255, 0.2);
   color: #f1f5f9;
 }
 
@@ -45,10 +45,10 @@
   color: #f1f5f9;
 }
 
-.main-shell:has(.news-page-s2-final) .icon-btn {
+.main-shell:has(.news-page-s2-final) .topbar .icon-btn {
   color: #cbd5e1;
   border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .news-page-s2-final {
