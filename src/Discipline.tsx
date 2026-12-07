@@ -7,8 +7,8 @@ import type { League, Match, Player } from "../lib/league.ts";
 import "./discipline.css";
 
 const colors = { yellow: "黄牌", red: "红牌" };
-const boards = [["yellow", "黄牌榜"], ["red", "红牌榜"], ["referees", "裁判榜"]] as const;
-const refereeSorts = [["total", "总出牌"], ["yellow", "黄牌"], ["red", "红牌"]] as const;
+const boards = [["players", "球员红黄牌榜"], ["referees", "裁判榜"]] as const;
+const cardSorts = [["total", "总牌数"], ["yellow", "黄牌"], ["red", "红牌"]] as const;
 type Board = typeof boards[number][0];
 
 export function DisciplinePage({ league, onPlayer }: {
@@ -16,19 +16,24 @@ export function DisciplinePage({ league, onPlayer }: {
   onPlayer: (id: string, season?: SeasonId) => void;
 }) {
   const [range, setRange] = useState<DisciplineRange>("all");
-  const [board, setBoard] = useState<Board>("yellow");
-  const [refereeSort, setRefereeSort] = useState<CardSort>("total");
+  const [board, setBoard] = useState<Board>("players");
+  const [sortBy, setSortBy] = useState<CardSort>("total");
   const { players, referees, unknownReferee } = countDiscipline(league, range);
   const yellowCards = players.reduce((sum, row) => sum + row.yellow, 0);
   const redCards = players.reduce((sum, row) => sum + row.red, 0);
   const byReferee = board === "referees";
-  const rows = byReferee ? rankCards(referees, refereeSort) : rankCards(players, board);
+  const rows = rankCards(byReferee ? referees : players, sortBy);
   const heading = boards.find(([id]) => id === board)?.[1];
+  const emptyLabel = byReferee
+    ? "暂无可排名的裁判出牌记录"
+    : sortBy === "total"
+      ? "暂无红黄牌记录"
+      : `暂无${colors[sortBy]}记录`;
 
   return (
     <>
       <div className="page-heading">
-        <div><h1>判罚榜</h1><p>已登记黄牌 {yellowCards} 张、红牌 {redCards} 张。同数并列。</p></div>
+        <div><h1>判罚榜</h1><p>已登记黄牌 {yellowCards} 张、红牌 {redCards} 张，合计 {yellowCards + redCards} 张。同数并列。</p></div>
       </div>
       <div className="tabs discipline-tabs discipline-ranges" aria-label="判罚统计范围">
         <button className={range === "all" ? "active" : ""} aria-pressed={range === "all"}
@@ -47,38 +52,38 @@ export function DisciplinePage({ league, onPlayer }: {
       <section className="panel">
         <div className="panel-heading">
           <h2>{heading}</h2>
-          {byReferee && <div className="tabs discipline-tabs" aria-label="裁判出牌排序">
-            {refereeSorts.map(([id, label]) => (
-              <button key={id} className={refereeSort === id ? "active" : ""} aria-pressed={refereeSort === id}
-                onClick={() => setRefereeSort(id)}>{label}</button>
+          <div className="tabs discipline-tabs" aria-label={byReferee ? "裁判出牌排序" : "红黄牌排序"}>
+            {cardSorts.map(([id, label]) => (
+              <button key={id} className={sortBy === id ? "active" : ""} aria-pressed={sortBy === id}
+                onClick={() => setSortBy(id)}>{label}</button>
             ))}
-          </div>}
+          </div>
         </div>
         {rows.length ? (
           <div className="own-table-scroll"><table className="own-table">
             <thead><tr>
               <th scope="col">排名</th><th scope="col">{byReferee ? "裁判" : "球员"}</th>
-              {byReferee && <><th scope="col">黄牌</th><th scope="col">红牌</th></>}
-              <th scope="col">{byReferee ? "合计" : colors[board]}</th>
+              <th scope="col">黄牌</th><th scope="col">红牌</th><th scope="col">合计</th>
             </tr></thead>
             <tbody>{rows.map(row => (
               <tr key={row.id}>
                 <td>{row.rank}</td>
                 <td>{byReferee || !league.players.some(player => player.id === row.id) ? row.name
                   : <button className="own-person" onClick={() => onPlayer(row.id, range === "all" ? undefined : range)}><b>{row.name}</b></button>}</td>
-                {byReferee && <><td>{row.yellow}</td><td>{row.red}</td></>}
-                <td><strong>{byReferee ? row.total : row[board]}</strong></td>
+                <td><span className={`discipline-count is-yellow${row.yellow ? "" : " is-zero"}`}>{row.yellow}</span></td>
+                <td><span className={`discipline-count is-red${row.red ? "" : " is-zero"}`}>{row.red}</span></td>
+                <td><strong>{row.total}</strong></td>
               </tr>
             ))}</tbody>
           </table></div>
         ) : (
           <div className="empty"><Flag size={26} aria-hidden="true" />
-            <h3>{byReferee ? "暂无可排名的裁判出牌记录" : `暂无${colors[board]}记录`}</h3>
+            <h3>{emptyLabel}</h3>
             <p>管理员可在比赛详情的「本场判罚」登记。</p>
           </div>
         )}
         {byReferee && unknownReferee > 0 && (
-          <div className="panel-note">{unknownReferee} 张牌的裁判待核，已计入球员榜。</div>
+          <div className="panel-note">{unknownReferee} 张牌的裁判待核，已计入球员红黄牌榜。</div>
         )}
       </section>
     </>

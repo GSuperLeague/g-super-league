@@ -14,6 +14,20 @@
 .discipline-card { border-radius: 5px; padding: 4px 8px; font-size: 13px; font-weight: 650; }
 .discipline-card.is-yellow { background: #f7e6a9; color: #684a0a; }
 .discipline-card.is-red { background: #fae3dc; color: #80332b; }
+.discipline-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.discipline-count.is-yellow { background: #f7e6a9; color: #684a0a; }
+.discipline-count.is-red { background: #fae3dc; color: #80332b; }
+.discipline-count.is-zero { background: transparent; color: #94a399; font-weight: 500; }
 .discipline-form { border-top: 1px solid #edf0e9; }
 .discipline-form > .btn { margin-top: 14px; }
 @media (max-width: 600px) {
