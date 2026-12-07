@@ -46,7 +46,7 @@ export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
       "海报和照片都用磁扣贴得整整齐齐，旁边有人直接在白板上写了「LKY ♥ YJJ」。",
     analysis:
       "两个缩写竖着排，中间就画了颗小心。周围的照片都有磁扣，它靠这几笔就抢到了最显眼的位置。",
-    verdict: "这对双打搭档，先在白板占了一个位置。",
+    verdict: "余俊洁是雷可洋的小苞米",
     provider: "ChatGPT",
   },
   "47e82deb0dc3396058b4c6a1e20bdfb1a63426aa4150d849382172d8fde2a0e0": {
