@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { SeasonPicker } from "./SeasonPicker";
 import { News } from "./News";
-import { CURRENT_SEASON, matchSeason, assertSeasonWritable } from "../lib/seasons.ts";
+import { matchSeason, assertSeasonWritable } from "../lib/seasons.ts";
 import { ScoringNotice } from "./ScoringNotice";
 import { DailyRewardBreakdown } from "./DailyRewardBreakdown";
 import type { RatingSeed, SeasonId } from "../lib/seasons.ts";
@@ -253,7 +253,7 @@ export default function Singles({
     selectedId = decodeURIComponent(route[1] || "");
   } catch {}
   const [rawLeague, setLeague] = useState<SinglesLeague>(emptySinglesLeague);
-  const [season, setSeason] = useState<SeasonId>(CURRENT_SEASON);
+  const [season, setSeason] = useState<SeasonId>("s2");
   const league = useMemo(
     () => singlesForSeason(rawLeague, season),
     [rawLeague, season],

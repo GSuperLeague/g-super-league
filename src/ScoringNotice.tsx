@@ -1,7 +1,7 @@
 import { Award, LockKeyhole, Zap } from "lucide-react";
 import { spinTrialActive } from "../lib/seasons.ts";
 import type { FirstWinPolicy, SeasonId } from "../lib/seasons.ts";
-import { FOOTBALL_SPIN_TRIAL_PERIOD } from "../lib/season-promos.ts";
+import { FOOTBALL_SPIN_TRIAL_PERIOD, FOOTBALL_THIRD_PERIOD } from "../lib/season-promos.ts";
 import "./scoring-policy.css";
 export function ScoringNotice({
   season,
@@ -24,8 +24,26 @@ export function ScoringNotice({
       </div>
     );
   if (season === "beta") return null;
+  if (season === "s2" && locked && !singles)
+    return (
+      <div className="scoring-policy-notice archived" role="note">
+        <LockKeyhole size={16} />
+        <span>
+          <b>第二赛季已封板</b> · 爆冲流终榜与 77 场赛果已定稿锁定，赛果仅供查阅。
+        </span>
+      </div>
+    );
   return (
     <>
+      {season === "s3" && !singles && (
+        <div className="scoring-policy-notice spin-trial" role="note">
+          <Zap size={16} aria-hidden="true" />
+          <span>
+            <b>双球赛季进行中</b>
+            {" · "}赛期 {FOOTBALL_THIRD_PERIOD}，场上同时会有两个球；起始分继承自第二赛季终榜的 33%。
+          </span>
+        </div>
+      )}
       {season === "s2" && (
         <div className="scoring-policy-notice spin-trial" role="note">
           <Zap size={16} aria-hidden="true" />
@@ -48,7 +66,7 @@ export function ScoringNotice({
                 <b>前锋首胜 +10，后卫首胜 +10</b> · 当天没有首胜时参与 +5，二者互斥
               </>
             )}{" "}
-            · 按北京时间 {season === "s2" ? "每天 00:00 刷新。" : "从 11 月 2 日起补算。"}
+            · 按北京时间 {season === "s1" ? "从 11 月 2 日起补算。" : "每天 00:00 刷新。"}
           </span>
         </div>
       )}

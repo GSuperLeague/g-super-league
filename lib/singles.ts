@@ -453,7 +453,7 @@ export function singlesForSeason(
       league.matches.filter((m) => matchSeason(m.time) === "beta"),
   };
   if (season === "beta") return beta;
-  const priorSeason = season === "s2" ? "s1" : "beta";
+  const priorSeason = season === "s3" ? "s2" : season === "s2" ? "s1" : "beta";
   const next: SinglesLeague = {
     ...league,
     seasonId: season,

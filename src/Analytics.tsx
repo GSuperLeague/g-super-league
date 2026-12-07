@@ -184,7 +184,7 @@ export function RankLeaders({
 }) {
   const data = useMemo(() => analyzeLeague(league), [league]);
   const [role, setRole] = useState<Role>("overall");
-  if (league.seasonId === "s2") {
+  if (league.seasonId === "s2" || league.seasonId === "s3") {
     const rows = [...data.players].sort((a, b) =>
       b.rankPoints[role] - a.rankPoints[role] ||
       b[role].games - a[role].games ||
@@ -567,7 +567,7 @@ export function PlayerProfile({
           {
             label: `${role === "overall" ? "总" : roleLabels[role]}段位分`,
             value: <DoublesRankScore stats={stats} role={role} showTier />,
-            sub: league.seasonId === "s2"
+            sub: league.seasonId === "s2" || league.seasonId === "s3"
               ? `起始 ${league.ratingSeeds?.[player.id]?.[role]?.rankPoints ?? RATING_BASE} 分 · ${stats.ratedGames[role]} 场有效计分`
               : `${stats.ratedGames[role]} 场有效计分`,
             tone: "blue",

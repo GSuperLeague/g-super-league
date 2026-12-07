@@ -3,9 +3,12 @@ import { RATING_BASE, roundRating } from "./rating-v1.ts";
 export const SEASON_START = "2026-11-02T00:00:00+08:00";
 export const SEASON_TWO_START = "2026-11-16T00:00:00+08:00";
 export const SEASON_TWO_SPIN_END = "2026-11-19T00:00:00+08:00";
+export const SEASON_THREE_START = "2026-12-07T00:00:00+08:00";
+export const SEASON_THREE_END = "2026-12-20T23:59:59.999+08:00";
 export const SEASON_INHERITANCE = 0.33;
 export const SEASONS = [
-  { id: "s2", name: "第二赛季", period: "2026.11.16 起" },
+  { id: "s3", name: "第三赛季", period: "2026.12.07–12.20" },
+  { id: "s2", name: "第二赛季", period: "2026.11.16–12.06" },
   { id: "s1", name: "第一赛季", period: "2026.11.02–11.15" },
   { id: "beta", name: "beta赛季", period: "2026.11.01 截止" },
 ] as const;
@@ -21,6 +24,20 @@ export type SeasonArchive<T, M, P, Team> = {
   sourceCommit: string;
   ruleVersion: "gsl-beta-v1";
   ruleSnapshot: Record<string, unknown>;
+  matches: M[];
+  players: P[];
+  teams: Team[];
+  settings: { season: string; win: number; draw: number; loss: number };
+  finalRatings: Record<string, T>;
+  nextSeasonSeeds: Record<string, T>;
+};
+export type SeasonTwoArchive<T, M, P, Team> = {
+  schemaVersion: 1;
+  seasonId: "s2";
+  lockedAt: string;
+  cutoff: string;
+  sourceRevision: number;
+  sourceCommit: string;
   matches: M[];
   players: P[];
   teams: Team[];
@@ -48,6 +65,7 @@ export type SeasonContext<T, M = unknown, P = unknown, Team = unknown> = {
       sourceRevision: number;
       nextSeasonSeeds: Record<string, T>;
     };
+    s2?: SeasonTwoArchive<T, M, P, Team>;
   };
   firstWinPolicy?: FirstWinPolicy;
   // Derived from the complete season before applying UI filters.
@@ -99,14 +117,24 @@ export function buildFirstWinAwards(
   }
   return awards;
 }
+export function isSeasonLocked(
+  season: SeasonId,
+  seasonArchives?: { beta?: { lockedAt?: string }; s2?: { lockedAt?: string } },
+): boolean {
+  if (season === "beta") return Boolean(seasonArchives?.beta?.lockedAt);
+  if (season === "s2") return Boolean(seasonArchives?.s2?.lockedAt);
+  return false;
+}
 export function assertSeasonWritable(
   context: {
-    seasonArchives?: { beta?: { lockedAt: string } };
+    seasonArchives?: { beta?: { lockedAt?: string }; s2?: { lockedAt?: string } };
     matches: { id: string; time: string }[];
   },
   action: { type: string; id: string; data?: unknown },
 ) {
-  if (!context.seasonArchives?.beta?.lockedAt) return;
+  const betaLocked = Boolean(context.seasonArchives?.beta?.lockedAt);
+  const s2Locked = Boolean(context.seasonArchives?.s2?.lockedAt);
+  if (!betaLocked && !s2Locked) return;
   const matchWrite =
     action.type.startsWith("match.") || action.type.startsWith("goal.");
   if (!matchWrite) return;
@@ -116,18 +144,22 @@ export function assertSeasonWritable(
       ? (action.data as { time?: unknown })
       : undefined;
   const targetTime = typeof data?.time === "string" ? data.time : undefined;
-  if (
-    (existing && matchSeason(existing.time) === "beta") ||
-    (targetTime &&
-      Number.isFinite(Date.parse(targetTime)) &&
-      matchSeason(targetTime) === "beta")
-  ) {
+  const targetSeason =
+    targetTime && Number.isFinite(Date.parse(targetTime))
+      ? matchSeason(targetTime)
+      : undefined;
+  const existingSeason = existing ? matchSeason(existing.time) : undefined;
+  if (betaLocked && (existingSeason === "beta" || targetSeason === "beta")) {
     throw Error("beta赛季已封存，不能新增、修改或删除旧赛果");
+  }
+  if (s2Locked && (existingSeason === "s2" || targetSeason === "s2")) {
+    throw Error("第二赛季已封板，不能新增、修改或删除旧赛果");
   }
 }
 
 export function matchSeason(time: string): SeasonId {
   const matchTime = Date.parse(time);
+  if (matchTime >= Date.parse(SEASON_THREE_START)) return "s3";
   if (matchTime >= Date.parse(SEASON_TWO_START)) return "s2";
   return matchTime < Date.parse(SEASON_START) ? "beta" : "s1";
 }

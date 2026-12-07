@@ -14,7 +14,7 @@ import gSuperLeagueLogo from "./assets/g-super-league-logo-640.png";
 import { LeagueAnnouncements } from "./LeagueAnnouncements";
 import { SeasonTrailers } from "./SeasonTrailers";
 import { HomeGallerySpotlight } from "./HomeGallerySpotlight";
-import { FOOTBALL_SPIN_TRIAL_PERIOD, footballSeasonLabel } from "../lib/season-promos.ts";
+import { FOOTBALL_THIRD_PERIOD, footballSeasonLabel } from "../lib/season-promos.ts";
 import { CURRENT_SEASON } from "../lib/seasons.ts";
 import "./gair.css";
 export function ShuttleIcon({ size = 24 }: { size?: number }) {
@@ -171,7 +171,7 @@ export default function GairHome() {
           </div>
         </section>
         <HomeGallerySpotlight />
-        <SeasonTrailers seasons={[CURRENT_SEASON, "s3"]} />
+        <SeasonTrailers seasons={[CURRENT_SEASON]} />
         <LeagueAnnouncements />
         <div className="gair-section-heading">
           <div>
@@ -194,7 +194,7 @@ export default function GairHome() {
               <span className="gair-eyebrow">TABLE FOOTBALL</span>
               <h2>G超 · 桌足联赛</h2>
               <p>
-                第二赛季已开赛。北京时间 {FOOTBALL_SPIN_TRIAL_PERIOD}允许爆冲。
+                第三赛季「双球赛季」已开赛（{FOOTBALL_THIRD_PERIOD}），场上同时会有两个球。
               </p>
               <div className="gair-card-counts">
                 <span>

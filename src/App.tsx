@@ -9,7 +9,7 @@ import {
 } from "./Analytics";
 import { leagueForSeason } from "../lib/analytics.ts";
 import { playerPosition, playerPositionOptions } from "../lib/player-positions.ts";
-import { CURRENT_SEASON, SEASONS, matchSeason, assertSeasonWritable } from "../lib/seasons.ts";
+import { CURRENT_SEASON, SEASONS, SEASON_THREE_START, matchSeason, assertSeasonWritable, isSeasonLocked } from "../lib/seasons.ts";
 import { ScoringNotice } from "./ScoringNotice";
 import { SeasonTrailers } from "./SeasonTrailers";
 import { footballSeasonLabel } from "../lib/season-promos.ts";
@@ -427,7 +427,16 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
     saving.current = true;
     setBusy(true);
     try {
-      assertSeasonWritable(rawLeague, action);
+      assertSeasonWritable(
+        {
+          ...rawLeague,
+          seasonArchives: {
+            ...rawLeague.seasonArchives,
+            s2: rawLeague.seasonArchives?.s2 ?? { lockedAt: SEASON_THREE_START },
+          },
+        },
+        action,
+      );
       const r = await apiFetch("/api/league", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -826,7 +835,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
               {page !== "news" && (
                 <ScoringNotice
                   season={season}
-                  locked={Boolean(rawLeague.seasonArchives?.beta)}
+                  locked={season === "s2" || isSeasonLocked(season, rawLeague.seasonArchives)}
                   policy={rawLeague.firstWinPolicy}
                 />
               )}
@@ -854,7 +863,11 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                         THE HOME OF TABLE FOOTBALL
                       </span>
                       <h1>
-                        {season === "s2" ? "第二赛季看板" : "联赛总览"}
+                        {season === "s3"
+                          ? "第三赛季看板"
+                          : season === "s2"
+                            ? "第二赛季终榜"
+                            : "联赛总览"}
                         <span className="title-dot">.</span>
                       </h1>
                     </div>
@@ -873,18 +886,22 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                         G超 · 桌面足球超级联赛
                       </div>
                       <h2>
-                        {season === "s2"
-                          ? <>爆冲流<br /><span>第二赛季</span></>
-                          : season === "s1"
-                            ? <>弹反<br /><span>赛季</span></>
-                            : <>每一球，<br />都<span>算数。</span></>}
+                        {season === "s3"
+                          ? <>双球<br /><span>第三赛季</span></>
+                          : season === "s2"
+                            ? <>爆冲流<br /><span>第二赛季</span></>
+                            : season === "s1"
+                              ? <>弹反<br /><span>赛季</span></>
+                              : <>每一球，<br />都<span>算数。</span></>}
                       </h2>
                       <p>
-                        {season === "s2"
-                          ? "北京时间 11 月 16 日开赛"
-                          : season === "s1"
-                            ? "第一赛季收官 · 借对手来球的力量，弹回去。"
-                            : "属于我们的球场，属于每个人的高光。"}
+                        {season === "s3"
+                          ? "2026.12.07–12.20 · 场上同时会有两个球，这个赛季将会很疯狂。"
+                          : season === "s2"
+                            ? "第二赛季已封板收官 · 爆冲流终榜落定，胡竹霖登顶。"
+                            : season === "s1"
+                              ? "第一赛季收官 · 借对手来球的力量，弹回去。"
+                              : "属于我们的球场，属于每个人的高光。"}
                       </p>
                       <button
                         className="btn lime"
@@ -1023,7 +1040,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                   />
                   {season !== "beta" && (
                     <SeasonTrailers
-                      seasons={season === CURRENT_SEASON ? [CURRENT_SEASON, "s3"] : [season]}
+                      seasons={[season]}
                     />
                   )}
                   <div className="dashboard-grid">
@@ -1439,10 +1456,13 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                     <fieldset
                       className="scoreboard-actions"
                       aria-label="比赛记分操作"
-                      disabled={Boolean(
-                        rawLeague.seasonArchives?.beta &&
-                          matchSeason(current.time) === "beta",
-                      )}
+                      disabled={
+                        matchSeason(current.time) === "s2" ||
+                        isSeasonLocked(
+                          matchSeason(current.time),
+                          rawLeague.seasonArchives,
+                        )
+                      }
                     >
                       {(current.summary || current.status === "scheduled") && (
                         <button
@@ -1722,7 +1742,14 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                     key={current.id}
                     match={current}
                     players={s.players}
-                    editable={isAdmin && !(season === "beta" && rawLeague.seasonArchives?.beta?.lockedAt)}
+                    editable={
+                      isAdmin &&
+                      matchSeason(current.time) !== "s2" &&
+                      !isSeasonLocked(
+                        matchSeason(current.time),
+                        rawLeague.seasonArchives,
+                      )
+                    }
                     busy={busy}
                     onAdd={(card) => mutate({ type: "match.card.add", id: current.id, data: card }, false)}
                     onRemove={(card) => confirm(
@@ -1737,10 +1764,13 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                     </span>
                     <button
                       className="text-btn danger"
-                      disabled={Boolean(
-                        rawLeague.seasonArchives?.beta &&
-                          matchSeason(current.time) === "beta",
-                      )}
+                      disabled={
+                        matchSeason(current.time) === "s2" ||
+                        isSeasonLocked(
+                          matchSeason(current.time),
+                          rawLeague.seasonArchives,
+                        )
+                      }
                       onClick={() =>
                         confirm(
                           "永久删除这场比赛？",

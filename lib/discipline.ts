@@ -24,12 +24,24 @@ export type CardSort = "total" | CardColor;
 export type DisciplineRange = "all" | SeasonId;
 
 export function countDiscipline(league: League, range?: DisciplineRange) {
-  const archive = range && league.seasonArchives?.beta;
-  const currentMatches = archive
-    ? league.matches.filter(match => matchSeason(match.time) !== "beta")
-    : league.matches;
-  const matches = [...(archive ? archive.matches : []), ...currentMatches];
-  const roster = [...(archive ? archive.players : []), ...league.players];
+  const betaArchive = range && league.seasonArchives?.beta;
+  const s2Archive = range && league.seasonArchives?.s2;
+  const currentMatches = league.matches.filter((match) => {
+    const s = matchSeason(match.time);
+    if (betaArchive && s === "beta") return false;
+    if (s2Archive && s === "s2") return false;
+    return true;
+  });
+  const matches = [
+    ...(betaArchive ? betaArchive.matches : []),
+    ...(s2Archive ? s2Archive.matches : []),
+    ...currentMatches,
+  ];
+  const roster = [
+    ...(betaArchive ? betaArchive.players : []),
+    ...(s2Archive ? s2Archive.players : []),
+    ...league.players,
+  ];
   const names = new Map(roster.map(({ id, name }) => [id, name]));
   const players = new Map<string, CardCount>();
   const referees = new Map<string, CardCount>();

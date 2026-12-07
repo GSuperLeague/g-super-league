@@ -9,6 +9,7 @@ import {
   firstWinKey,
   FIRST_WIN_POLICY,
   SEASON_START,
+  SEASON_THREE_START,
 } from "./seasons.ts";
 import type { SeasonId } from "./seasons.ts";
 import * as ratingV1 from "./rating-v1.ts";
@@ -483,12 +484,16 @@ export function analyzeLeague(league: League): Analytics {
       }
     });
   }
-  const archive = league.seasonArchives?.beta;
+  const archive =
+    league.seasonId === "beta"
+      ? league.seasonArchives?.beta
+      : league.seasonId === "s2"
+        ? league.seasonArchives?.s2
+        : undefined;
   const frozenFinal =
-    legacy &&
-    archive &&
-    league.matches.length === archive.matches.length &&
-    league.matches.every((m) => archive.matches.some((old) => old.id === m.id));
+    Boolean(archive) &&
+    league.matches.length === archive!.matches.length &&
+    league.matches.every((m) => archive!.matches.some((old) => old.id === m.id));
   return {
     finished,
     ratedMatches,
@@ -501,11 +506,11 @@ export function analyzeLeague(league: League): Analytics {
         forward: summarize(history.filter((r) => r.role === "forward")),
         defender: summarize(history.filter((r) => r.role === "defender")),
         rankPoints:
-          frozenFinal && archive.finalRatings[player.id]
+          frozenFinal && archive!.finalRatings[player.id]
             ? {
-                overall: archive.finalRatings[player.id].overall.rankPoints,
-                forward: archive.finalRatings[player.id].forward.rankPoints,
-                defender: archive.finalRatings[player.id].defender.rankPoints,
+                overall: archive!.finalRatings[player.id].overall.rankPoints,
+                forward: archive!.finalRatings[player.id].forward.rankPoints,
+                defender: archive!.finalRatings[player.id].defender.rankPoints,
               }
             : {
                 overall:
@@ -519,11 +524,11 @@ export function analyzeLeague(league: League): Analytics {
                   bonusPoints.get(player.id)!.defender,
               },
         mmr:
-          frozenFinal && archive.finalRatings[player.id]
+          frozenFinal && archive!.finalRatings[player.id]
             ? {
-                overall: archive.finalRatings[player.id].overall.mmr,
-                forward: archive.finalRatings[player.id].forward.mmr,
-                defender: archive.finalRatings[player.id].defender.mmr,
+                overall: archive!.finalRatings[player.id].overall.mmr,
+                forward: archive!.finalRatings[player.id].forward.mmr,
+                defender: archive!.finalRatings[player.id].defender.mmr,
               }
             : ratings.get(player.id)!,
         ...(ratingUncertainty && { ratingUncertainty: ratingUncertainty.get(player.id)! }),
@@ -570,23 +575,41 @@ export function leagueForSeason(league: League, season: SeasonId): League {
       league.matches.filter((m) => matchSeason(m.time) === "beta"),
   };
   if (season === "beta") return beta;
-  const priorSeason = season === "s2" ? "s1" : "beta";
+  const s2Archive = season === "s2" ? league.seasonArchives?.s2 : undefined;
+  const priorSeason: SeasonId =
+    season === "s3" ? "s2" : season === "s2" ? "s1" : "beta";
   const savedSeeds = league.seasonArchives?.[priorSeason]?.nextSeasonSeeds;
-  const previous = season === "s2" && savedSeeds
-    ? []
-    : analyzeLeague(priorSeason === "beta" ? beta : leagueForSeason(league, priorSeason)).players;
+  const previous =
+    (season === "s2" || season === "s3") && savedSeeds
+      ? []
+      : analyzeLeague(
+          priorSeason === "beta" ? beta : leagueForSeason(league, priorSeason),
+        ).players;
   const next: League = {
     ...league,
     seasonId: season,
-    settings: { ...league.settings, season: seasonName(season) },
-    matches: league.matches.filter((m) => matchSeason(m.time) === season),
+    settings: {
+      ...(s2Archive?.settings || league.settings),
+      season: seasonName(season),
+    },
+    teams: s2Archive?.teams || league.teams,
+    players: s2Archive
+      ? s2Archive.players.map(
+          (p) => league.players.find((current) => current.id === p.id) || p,
+        )
+      : league.players,
+    matches:
+      s2Archive?.matches ||
+      league.matches.filter((m) => matchSeason(m.time) === season),
     ratingSeeds:
       savedSeeds ||
       Object.fromEntries(
         previous.map((p) => {
           const seed = (role: Role) => ({
             ...inheritRating(p.rankPoints[role], p.mmr[role]),
-            ...(season === "s2" && { uncertainty: doublesInitialUncertainty(p.ratedGames[role]) }),
+            ...((season === "s2" || season === "s3") && {
+              uncertainty: doublesInitialUncertainty(p.ratedGames[role]),
+            }),
           });
           return [p.player.id, {
             overall: seed("overall"),
@@ -668,6 +691,62 @@ export function archiveBetaLeague(
         players: structuredClone(beta.players),
         teams: structuredClone(beta.teams),
         settings: structuredClone(beta.settings),
+        finalRatings,
+        nextSeasonSeeds,
+      },
+    },
+  };
+}
+
+export function archiveSeasonTwoLeague(
+  league: League,
+  options: { lockedAt: string; sourceRevision: number; sourceCommit: string },
+): League {
+  if (league.seasonArchives?.s2) throw Error("第二赛季已经封板");
+  const s2 = leagueForSeason(league, "s2");
+  const stats = analyzeLeague(s2);
+  const finalRatings = Object.fromEntries(
+    stats.players.map((p) => [
+      p.player.id,
+      {
+        overall: { rankPoints: p.rankPoints.overall, mmr: p.mmr.overall },
+        forward: { rankPoints: p.rankPoints.forward, mmr: p.mmr.forward },
+        defender: { rankPoints: p.rankPoints.defender, mmr: p.mmr.defender },
+      },
+    ]),
+  );
+  const nextSeasonSeeds = Object.fromEntries(
+    stats.players.map((p) => [
+      p.player.id,
+      {
+        overall: {
+          ...inheritRating(p.rankPoints.overall, p.mmr.overall),
+          uncertainty: doublesInitialUncertainty(p.ratedGames.overall),
+        },
+        forward: {
+          ...inheritRating(p.rankPoints.forward, p.mmr.forward),
+          uncertainty: doublesInitialUncertainty(p.ratedGames.forward),
+        },
+        defender: {
+          ...inheritRating(p.rankPoints.defender, p.mmr.defender),
+          uncertainty: doublesInitialUncertainty(p.ratedGames.defender),
+        },
+      },
+    ]),
+  );
+  return {
+    ...structuredClone(league),
+    seasonArchives: {
+      ...league.seasonArchives,
+      s2: {
+        schemaVersion: 1,
+        seasonId: "s2",
+        ...options,
+        cutoff: SEASON_THREE_START,
+        matches: structuredClone(s2.matches),
+        players: structuredClone(s2.players),
+        teams: structuredClone(s2.teams),
+        settings: structuredClone(s2.settings),
         finalRatings,
         nextSeasonSeeds,
       },

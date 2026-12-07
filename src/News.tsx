@@ -22,6 +22,8 @@ import type { SinglesLeague } from "../lib/singles.ts";
 import type { NewsArticle } from "../lib/news.ts";
 import { betaReport } from "../lib/season-news.ts";
 import { seasonOneReport } from "../lib/season-one-news.ts";
+import { seasonTwoReport } from "../lib/season-two-news.ts";
+import { SeasonTwoNewsView } from "./SeasonTwoNews";
 import { rankTier } from "../lib/rating.ts";
 import leagueLogo from "./assets/g-super-league-logo-640.png";
 import { footballFirstWinArticle } from "../lib/rule-announcements.ts";
@@ -44,9 +46,7 @@ const dateInput = (time: string) =>
     .replace(" ", "T");
 type NewsAction = { type: string; id: string; data?: unknown };
 const newsSeasonLabel = (article: NewsArticle) =>
-  footballSeasonPromos.some((promo) => promo.id === "s3" && promo.article.id === article.id)
-    ? "第三赛季预告"
-    : footballSeasonLabel(article.season);
+  footballSeasonLabel(article.season);
 
 export function News({
   league,
@@ -66,7 +66,10 @@ export function News({
     [league],
   );
   const reports = useMemo(
-    () => "mode" in league ? [] : [seasonOneReport, ...(report ? [report] : [])],
+    () =>
+      "mode" in league
+        ? []
+        : [seasonTwoReport, seasonOneReport, ...(report ? [report] : [])],
     [league, report],
   );
   const articles = useMemo(() => {
@@ -123,12 +126,16 @@ export function News({
           article.id === footballFirstWinArticle.id
         ? "恢复默认每日奖励公告"
         : selectedPromo
-          ? selectedPromo.id === "s3"
-            ? "恢复默认赛季预告"
-            : "恢复默认赛季介绍"
+          ? "恢复默认赛季介绍"
           : "";
+  const pageTone =
+    !editing && article?.id === seasonOneReport.article.id
+      ? " news-page-final"
+      : !editing && article?.id === seasonTwoReport.article.id
+        ? " news-page-s2-final"
+        : "";
   return (
-    <div className={`news-page${article?.id === seasonOneReport.article.id && !editing ? " news-page-final" : ""}`}>
+    <div className={`news-page${pageTone}`}>
       {editing && admin ? (
         <>
           <header className="page-heading">
@@ -282,6 +289,13 @@ export function News({
               </div>
             )}
           </div>
+          {structured?.article.id === seasonTwoReport.article.id && !("mode" in league) ? (
+            <SeasonTwoNewsView
+              report={seasonTwoReport}
+              league={league}
+              onMatch={onMatch}
+            />
+          ) : (
           <article className={`news-reader${structured?.article.id === "s1-final" ? " news-season-final" : ""}`}>
             <header className="news-article-heading">
               {structured?.article.id === "s1-final" && (
@@ -596,6 +610,7 @@ export function News({
               </div>
             )}
           </article>
+          )}
         </>
       ) : (
         <>

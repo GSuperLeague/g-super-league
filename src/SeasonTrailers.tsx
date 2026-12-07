@@ -1,6 +1,6 @@
 import { Download, Film } from "lucide-react";
 import {
-  FOOTBALL_SPIN_TRIAL_PERIOD,
+  FOOTBALL_THIRD_PERIOD,
   footballSeasonPromos,
   type SeasonPromoId,
 } from "../lib/season-promos.ts";
@@ -49,8 +49,8 @@ export function SeasonTrailers({
     <div className={`season-showcase${single ? " is-single" : ""}`}>
       {promos.map((promo) => {
         const current = promo.id === CURRENT_SEASON;
-        const preview = promo.id === "s3";
-        const filmLabel = preview ? "宣传片" : "赛季短片";
+        const hasAnimation = promo.id === "s3";
+        const filmLabel = promo.id === "s3" ? "宣传片" : "赛季短片";
         const trailers = [{
           ...media[promo.id],
           title: promo.theme,
@@ -58,26 +58,22 @@ export function SeasonTrailers({
           filmLabel,
           durationSeconds: promo.durationSeconds,
         }];
-        if (preview) trailers.push(doubleBallAnimation);
+        if (hasAnimation) trailers.push(doubleBallAnimation);
         const ariaLabel = current
           ? "G超当前赛季"
-          : preview
-            ? "G超赛季预告"
+          : promo.id === "s2"
+            ? "G超第二赛季回顾"
             : "G超第一赛季回顾";
-        const eyebrow = current
-          ? "CURRENT SEASON"
-          : preview
-            ? "NEXT SEASON"
-            : "SEASON RECAP";
+        const eyebrow = current ? "CURRENT SEASON" : "SEASON RECAP";
         const heading = current
           ? "当前赛季"
-          : preview
-            ? "赛季预告"
+          : promo.id === "s2"
+            ? "第二赛季回顾"
             : "第一赛季回顾";
         const note = current
-          ? `北京时间 ${FOOTBALL_SPIN_TRIAL_PERIOD}允许爆冲。`
-          : preview
-            ? "下一季，场上同时会有两个球。这个赛季将会很疯狂。"
+          ? `赛期 ${FOOTBALL_THIRD_PERIOD} · 场上同时会有两个球，这个赛季将会很疯狂。`
+          : promo.id === "s2"
+            ? "第二赛季已封板收官，终榜与收官战报已发布。"
             : "第一赛季终榜已公布。";
         return (
           <section
