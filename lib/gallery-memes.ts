@@ -20,6 +20,39 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 45 [football] YJJ AI music persona report ("浪漫电影派·深夜叙事者") + urgent WeChat disclaimer that the sappy playlist bios were imported from NetEase Cloud
+  "4a9b5533df996950bdc6f93364530322f758bbf79eff52cb255650a624562335": {
+    title: "《YJJ 音乐人格大翻车：这“克制深情”真不是我写的！》",
+    tags: ["YJJ音乐画像", "浪漫电影派", "导入歌单背锅"],
+    punchline:
+      "AI 对着 1,483 首歌一顿猛夸，把 YJJ 捧成理性架构下的「浪漫电影派·深夜叙事者」，还深情朗诵起「抹去我眼角的泪，别怕，我在」盛赞其克制深情——结果 YJJ 刚美滋滋复读完称号，下一秒光速滑跪澄清：简介是网易云收藏别人的歌单导入 QQ 音乐的！",
+    analysis:
+      "堪称年度最强 AI 过度阅读现场：上半截报告写得像给文艺片男主写人物小传，周杰伦、邓紫棋、Lana Del Rey 配上「私人编年史」和「深夜安全屋」，氛围感拉满；下半截 YJJ 本人亲自破功，光速切割三大肉麻简介，一边欣然收下高大上的听歌人设，一边拼命撇清「克制深情」的版权归属。",
+    verdict: "称号我笑纳了，但「别怕，我在」这口深情锅，麻烦找网易云原歌单主来背。",
+    provider: "Gemini",
+  },
+  // 44 [football] YJJ WeChat combo quoting kenny's radar chart: "少年感goat" -> "不过也就是感了" -> "我是真正的少年"
+  "2b15cc251ec68f205fd9b3632487a26ce5dd47000ab2aca12f5a139d6b79da47": {
+    title: "《YJJ 暴击三连：你是“少年感”，我是真少年》",
+    tags: ["少年感GOAT", "先扬后抑", "YJJ暴击"],
+    punchline:
+      "引用「赛季TOP1皇家喵了咪-11号-kenny本人」的图先送上顶级高帽「少年感goat」，下一秒话锋一转精准拆字补刀：「不过也就是感了」「我是真正的少年」。",
+    analysis:
+      "短短三条微信打出教科书级的“捧杀三连”：第一句给足情绪价值，第二句把「少年感」里的“感”字拎出来反复鞭尸，暗戳戳提醒对方只是像少年；第三句直接亮出年轻本钱绝杀全场。球桌上还没开打，年龄牌先在群聊里拍桌亮底了。",
+    verdict: "听起来像在夸你是 GOAT，其实字字都在强调那个“感”字。",
+    provider: "Gemini",
+  },
+  // 43 [football] Cropped late-night WeChat screenshot where YJJ drops the stark 4-character message "打完胶了" under "这位更是还没睡"
+  "c064afe9922375f86fedc3e19aac29731decde982c43a57769c87def002f8133": {
+    title: "《YJJ 深夜四字暴言：全群瞬间静音》",
+    tags: ["深夜群聊", "四字核弹", "断章取义艺术"],
+    punchline:
+      "上方还残留着半截「这位更是还没睡」的深夜点名，下一行 YJJ 没有任何铺垫、没有任何标点，干脆利落甩出四个大字：「打完胶了」。",
+    analysis:
+      "一张把“留白艺术”玩到极致的群聊截屏：前因后果被精准裁得一干二净，只留下深夜点名的氛围和直击灵魂的四字播报。到底是刚给球拍缠完手胶、拼完高达模型，还是纯粹在群里整活，没人知道——但截图人显然已经替他把社会性死亡的案卷归档进了联赛图库。",
+    verdict: "但凡多打两个字解释是什么胶，也不至于被永久挂在图库里公开处刑。",
+    provider: "Gemini",
+  },
   // 42 [football] Lu Pengrui's workstation: all 3 screens blacked out by NetEase UU Remote privacy shield while colleague peeks behind Lenovo monitor
   "2fa1b212f7e5cfa802a0b032bf3e386506ce31154d979ba560f4f73a57c0e1ca": {
     title: "《陆鹏睿的工位：三屏齐黑，人在哪儿？》",
