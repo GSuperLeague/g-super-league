@@ -4,6 +4,7 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  Film,
   ImagePlus,
   Images,
   Maximize2,
@@ -23,6 +24,7 @@ import {
   GALLERY_PHOTO_CAPTIONS,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
+import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
 import { badmintonApiBase, badmintonToken } from "./badminton-api";
 import footballLogo from "./assets/g-super-league-logo-640.png";
@@ -512,7 +514,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
   );
 }
 
-export default function Gallery({ league }: { league: GalleryLeague }) {
+export default function Gallery({ league, showVideos = false }: { league: GalleryLeague; showVideos?: boolean }) {
   const [uploading, setUploading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState("");
@@ -530,21 +532,25 @@ export default function Gallery({ league }: { league: GalleryLeague }) {
         <section className="gallery-hero">
           <div><span className="gallery-eyebrow"><Images size={15} /> GAIR / MATCHDAY GALLERY</span>
             <h1>联赛图库</h1>
-            <p>收集球桌边和球场上的精彩瞬间。点选任意照片，即可查看大图与专属梗图解读。</p>
+            {!showVideos && <p>收集球桌边和球场上的精彩瞬间。点选任意照片，即可查看大图与专属梗图解读。</p>}
           </div>
-          <button className="gallery-primary" onClick={upload}><ImagePlus size={20} /> 上传照片</button>
+          {!showVideos && <button className="gallery-primary" onClick={upload}><ImagePlus size={20} /> 上传照片</button>}
         </section>
         <nav className="gallery-albums" aria-label="选择联赛图库">
           {(Object.keys(leagues) as GalleryLeague[]).map((key) => <a key={key} href={`#gallery/${key}`}
-            aria-current={league === key ? "page" : undefined}>
+            aria-current={!showVideos && league === key ? "page" : undefined}>
             <img src={leagues[key].logo} alt="" />
             <span><b>{leagues[key].name}</b><small>{leagues[key].sport} · 照片</small></span>
           </a>)}
+          <a href="#gallery/videos" aria-current={showVideos ? "page" : undefined}>
+            <Film className="gallery-videos-icon" size={25} aria-hidden="true" />
+            <span><b>联赛视频</b><small>视频 · 解读</small></span>
+          </a>
         </nav>
         {notice && <p className="gallery-notice" role="status">{notice}</p>}
-        <Album key={`${league}:${refresh}`} league={league} upload={upload} />
+        {showVideos ? <GalleryVideos /> : <Album key={`${league}:${refresh}`} league={league} upload={upload} />}
       </main>
-      {uploading && <UploadDialog league={league} close={() => setUploading(false)} published={(target, count) => {
+      {uploading && !showVideos && <UploadDialog league={league} close={() => setUploading(false)} published={(target, count) => {
         setNotice(`已在${leagues[target].name}图库保存 ${count} 张照片。`);
         if (target !== league) window.location.hash = `#gallery/${target}`;
         setRefresh((version) => version + 1);
