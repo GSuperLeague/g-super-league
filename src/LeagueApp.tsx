@@ -83,7 +83,7 @@ export default function LeagueApp() {
   if (isGallery)
     return (
       <Suspense fallback={<div className="gair-loading">正在打开联赛图库…</div>}>
-        <Gallery league={parts[1] === "badminton" ? "badminton" : "football"} />
+        <Gallery league={parts[1] === "badminton" ? "badminton" : "football"} showVideos={parts[1] === "videos"} />
       </Suspense>
     );
   if (isHome)
