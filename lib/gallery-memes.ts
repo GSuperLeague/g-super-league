@@ -1,6 +1,7 @@
 import type { GalleryLeague, HomeGalleryItem } from "./gallery.ts";
 
 export const GALLERY_PHOTO_CAPTIONS: Partial<Record<string, string>> = {
+  "2fa1b212f7e5cfa802a0b032bf3e386506ce31154d979ba560f4f73a57c0e1ca": "陆鹏睿的工位",
   "e539a322a28dec5e20e6dd5068b87b41195378db13373b86ecce331060f347f5": "快快请起，比赛继续",
   "49b0e15a3dc0b062e6a1ed44768066255f5152f350d7cfe1dd0657fe78f185a1": "陆院长，您能听到吗？",
   "bf72dc8260345c58611f5ed5a1804e7314e1b34e9b78f83c85a129ff2ed92d29": "LKY ♥ YJJ 白板版",
@@ -19,6 +20,17 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 42 [football] Lu Pengrui's workstation: all 3 screens blacked out by NetEase UU Remote privacy shield while colleague peeks behind Lenovo monitor
+  "2fa1b212f7e5cfa802a0b032bf3e386506ce31154d979ba560f4f73a57c0e1ca": {
+    title: "《陆鹏睿的工位：三屏齐黑，人在哪儿？》",
+    tags: ["网易UU远程", "三屏隐私防护", "云端上班"],
+    punchline:
+      "竖屏、横屏加中间一台笔记本，三块屏幕整整齐齐同时亮出「网易UU远程 · 本机已开启隐私屏防护，当前正在被远程控制」——工位空无一人，电脑却已经在云端火力全开。",
+    analysis:
+      "画面堪称当代“赛博分身术”教科书：三屏联动全黑防窥，连半行代码或摸鱼界面都不肯泄露给路过的同事；更绝的是正中央对面 Lenovo 显示器上方，还悄悄探出半个头顶和一双默默围观的眼睛，瞬间拍出了谍战片质感。",
+    verdict: "人可以不在工位，但三块屏幕的隐私防线和远程在线状态绝不能掉线。",
+    provider: "Gemini",
+  },
   "e539a322a28dec5e20e6dd5068b87b41195378db13373b86ecce331060f347f5": {
     title: "快快请起，比赛继续",
     tags: ["圆凳出战", "双膝就位", "快快请起"],
