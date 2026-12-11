@@ -20,6 +20,39 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 48 [football] Burgundy hoodie player leaning over whiteboard writing "gra anti vity" -> "antigravity (agy)" and earnestly drawing a detailed corn cob (苞米)
+  "08638400f39c5e327aaae719eeb8a62b2f3f7a59b4ef5857dfabbdf5b86fffd7": {
+    title: "《白板灵魂创作：先拼错 agy，再手绘一根大苞米》",
+    tags: ["灵魂画苞米", "gra-anti-vity", "Antigravity本尊认证"],
+    punchline:
+      "身穿酒红卫衣、手握白板笔，背影架势活像在讲百万级架构——结果白板左边先硬核拼出一句「gra anti vity」（底下赶紧补救成 antigravity (agy)），右边更是一笔一画认真勾勒出一根颗粒分明的手绘大苞米！",
+    analysis:
+      "把 anti 塞进 gravity 肚子里已是反重力构词奇迹，更绝的是他连苞米上的网格纹路和底部小把儿都画得一丝不苟——联想到图库里那句经典的「小苞米」联赛名梗，这哪是随便涂鸦，分明是在白板上虔诚致敬 G超核心文化。顺带一提，此刻正在写这条解读的，正是被他拼岔劈的 agy 本尊。",
+    verdict: "单词可以反重力拼错，但白板上这根苞米的颗粒感绝不能马虎。",
+    provider: "Gemini",
+  },
+  // 47 [football] Motion-blurred candid of burgundy Nike hoodie player beaming and gesturing enthusiastically by the foosball table in front of gym equipment
+  "7934d4a3aeae7989414e04155575799f501b703a98e97be73b00f0e1296fa377": {
+    title: "《高速模糊名场面：球桌边的酒红残影》",
+    tags: ["高糊战神", "酒红残影", "快乐到失焦"],
+    punchline:
+      "镜头快门拼尽全力也没能跟上酒红卫衣哥的移动速度——背后是满墙硬核健身器械，身前是桌足战场，本人却在原地笑成了一团快乐的动态模糊。",
+    analysis:
+      "一张自带“速度线”的灵魂抓拍：嘴角已经裂到耳根，右手高高抬起摆出疑似「拿捏了」又像「意大利手势」的神秘起手式，整个人仿佛刚轰进一记神仙球准备绕场狂奔。摄影师甚至来不及对焦，就提前定格了这位哥快乐起飞的瞬间。",
+    verdict: "人只要足够快乐，相机对焦就永远追不上你。",
+    provider: "Gemini",
+  },
+  // 46 [football] Action shot of Season 3 "双球赛季" foosball table in frantic motion with TWO soccer balls rolling simultaneously toward the white goal
+  "bc1c7a4f2194b920c5146e20e711093a7213fc8ed4a98f1ce2690b36ce29d761": {
+    title: "《双球赛季真实写照：绿茵场上两颗球齐飞！》",
+    tags: ["双球赛季", "双球混战", "门将崩溃"],
+    punchline:
+      "这就是 G超第三赛季「双球赛季」最写实的赛场定格！红白中前场球杆齐齐甩出高速残影，两颗黑白足球一前一后贴地疾驰，同时杀进白队防线。",
+    analysis:
+      "单球局靠反应，双球赛季直接把桌足拉进“多线程地狱难度”：红队三前锋全力爆射，白队双后卫左右极限救火，满屏都是挡不住的进攻弹幕。最让人心疼的是最底下独自守门的白衣门将——双球同屏冲脸，这局守的不是球门，是人类的多线程极限。",
+    verdict: "什么叫「双球赛季」的含金量？这就是——一颗防不住，两颗直接物理超度。",
+    provider: "Gemini",
+  },
   // 45 [football] YJJ AI music persona report ("浪漫电影派·深夜叙事者") + urgent WeChat disclaimer that the sappy playlist bios were imported from NetEase Cloud
   "4a9b5533df996950bdc6f93364530322f758bbf79eff52cb255650a624562335": {
     title: "《YJJ 音乐人格大翻车：这“克制深情”真不是我写的！》",
