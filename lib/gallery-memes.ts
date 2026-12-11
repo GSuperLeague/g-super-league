@@ -20,6 +20,17 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 50 [football] Lei Keyang asleep with headphones tilted back doing data work, juxtaposed with Radiohead's "The Bends" album cover
+  "9b333023997c1ccb3c268c9c2598affa57112baea707f060971086825ecfbf41": {
+    title: "《雷可洋做数据睡着：Radiohead〈The Bends〉神级复刻》",
+    tags: ["Radiohead-TheBends", "做数据睡着", "灵魂出窍"],
+    punchline:
+      "做数据做到电量归零，雷可洋戴着大耳机仰头张嘴沉沉睡去——结果一对比右边百科里的 Radiohead 经典专辑《The Bends》封面，从仰头角度、微张的嘴型到灵魂出窍的神态，居然严丝合缝 1:1 复刻！",
+    analysis:
+      "细节全是暴击：左手边工位牌赫然印着「数据」二字，身后白板写满密密麻麻的数据轨迹方案，甚至还有块黑底大字的「还剩 天」倒计时牌默默施压——但雷可洋已经用最摇滚的睡姿原地飞升，一秒把实验室工位睡成了 1995 年英伦摇滚神专拍摄现场。",
+    verdict: "数据还在跑，倒计时还在走，雷可洋的灵魂已经先一步进了 Radiohead 封面。",
+    provider: "Gemini",
+  },
   "f2d96114f42f0aac4ca2832776741dd1ad4aa0c53ab28166f5cf1c188ff34798": {
     title: "我是纯情女大",
     tags: ["群聊截图", "纯情女大", "自我介绍"],
