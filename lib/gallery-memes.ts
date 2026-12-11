@@ -20,6 +20,16 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  "a6938c1999d39c8d9c47a5b83386d093e68bf7a1767647d8aad6010fd6a8978f": {
+    title: "工位待机模式",
+    tags: ["工位日常", "耳机在岗", "节能模式"],
+    punchline:
+      "前景的显示器已经黑屏，后面露出一张戴着耳机、靠在椅背上的脸。",
+    analysis:
+      "桌上笔记本合得严严实实，外套搭在隔板上。工位上每样东西都静悄悄的，连椅背上的人都跟着进入了待机画面。",
+    verdict: "工位在线，椅背接管。",
+    provider: "ChatGPT",
+  },
   "f2d96114f42f0aac4ca2832776741dd1ad4aa0c53ab28166f5cf1c188ff34798": {
     title: "我是纯情女大",
     tags: ["群聊截图", "纯情女大", "自我介绍"],
