@@ -20,6 +20,16 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  "a6938c1999d39c8d9c47a5b83386d093e68bf7a1767647d8aad6010fd6a8978f": {
+    title: "工位待机模式",
+    tags: ["工位日常", "耳机在岗", "节能模式"],
+    punchline:
+      "前景的显示器已经黑屏，后面露出一张戴着耳机、靠在椅背上的脸。",
+    analysis:
+      "桌上笔记本合得严严实实，外套搭在隔板上。工位上每样东西都静悄悄的，连椅背上的人都跟着进入了待机画面。",
+    verdict: "工位在线，椅背接管。",
+    provider: "ChatGPT",
+  },
   // 50 [football] Lei Keyang asleep with headphones tilted back doing data work, juxtaposed with Radiohead's "The Bends" album cover
   "9b333023997c1ccb3c268c9c2598affa57112baea707f060971086825ecfbf41": {
     title: "《雷可洋做数据睡着：Radiohead〈The Bends〉神级复刻》",
