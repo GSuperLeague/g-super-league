@@ -20,6 +20,16 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  "f2d96114f42f0aac4ca2832776741dd1ad4aa0c53ab28166f5cf1c188ff34798": {
+    title: "我是纯情女大",
+    tags: ["群聊截图", "纯情女大", "自我介绍"],
+    punchline:
+      "头像旁边就一句「我是纯情女大」，语气平静得像在填报名表。",
+    analysis:
+      "截图停在下一条气泡冒头的地方。前因后果都在画外，只有这六个字留在最显眼的位置，活像一张突如其来的人物介绍卡。",
+    verdict: "联赛报名表还没发，选手简介已经填好了。",
+    provider: "ChatGPT",
+  },
   // 48 [football] Burgundy hoodie player leaning over whiteboard writing "gra anti vity" -> "antigravity (agy)" and earnestly drawing a detailed corn cob (苞米)
   "08638400f39c5e327aaae719eeb8a62b2f3f7a59b4ef5857dfabbdf5b86fffd7": {
     title: "《白板灵魂创作：先拼错 agy，再手绘一根大苞米》",
