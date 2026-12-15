@@ -20,6 +20,28 @@ export type GalleryMemeAnalysis = {
 };
 
 export const GALLERY_MEME_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // 53 [football] Back view of "健身 GOAT" striding down a glossy B1 parking garage corridor toward the bright exit on the way to the gym
+  "cbbb5c0b51dbf0eabf1315d27fda92bde4abdfa1c4e939075dc6f43b06580cf4": {
+    title: "《健身 GOAT 出征图：地库走出了拳王入场感》",
+    tags: ["健身GOAT", "背影杀出征", "地库大片"],
+    punchline:
+      "黑外套配阔腿裤，独步走在反光拉满的 B1 地下车库中央，头顶挂着「禁止驶入」，前方是亮得像舞台追光的出口——健身 GOAT 去撸铁，愣是走出了一股拳王登台决战的史诗背影。",
+    analysis:
+      "构图极具电影感：两侧蓝柱与反光地坪一路延伸出完美纵深，远端尽头一片圣光，主角孤身逆光迈步而去，仿佛下一秒就要响起慢动作 BGM。别人去健身房是打卡，健身 GOAT 去健身房像奔赴一场神圣朝圣。",
+    verdict: "车可以禁止驶入，但谁也挡不住健身 GOAT 奔赴铁馆的脚步。",
+    provider: "Gemini",
+  },
+  // 52 [football] Tight 1:1 square side-by-side face collage comparing Radiohead's "The Bends" album cover (left) with Lei Keyang's sleeping face (right)
+  "7d5cefc6660314fa1b502dce3289bc6b83620517474d44bb9317a5d5f28ddc3a": {
+    title: "《〈The Bends〉高清特写对账版：请找出两张图的区别》",
+    tags: ["TheBends高清对比", "左右无缝衔接", "表情包定妆照"],
+    punchline:
+      "如果说上一张大景图只是远观神似，那这张精准裁切的 1:1 怼脸拼图直接把悬念彻底终结——左半边 Radiohead 原版，右半边本尊高清特写，连闭眼的弧度和张嘴的开口度都像是同一个模具刻出来的。",
+    analysis:
+      "剪辑师显然深谙鬼畜与表情包美学：把工位、白板、倒计时统统裁掉，只留左右两张仰头升天的面部特写贴脸同框，甚至自带「高清重制版专辑封面」的正方形构图。唯一破绽大概只有右边多戴了一副透明框眼镜。",
+    verdict: "左图是 1995 年摇滚名盘，右图是 2026 年高清 4K 重制版。",
+    provider: "Gemini",
+  },
   "a6938c1999d39c8d9c47a5b83386d093e68bf7a1767647d8aad6010fd6a8978f": {
     title: "工位待机模式",
     tags: ["工位日常", "耳机在岗", "节能模式"],
