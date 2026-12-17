@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpRight, Images, UserRound, Users } from "lucide-react"
 import Doubles from "./App";
 import Singles from "./Singles";
 import "./gair.css";
+import { GalleryAccessProvider } from "./GalleryAccess";
 import gbLeagueFavicon from "./assets/gb-league-favicon.png";
 import gSuperLeagueFavicon from "./assets/g-super-league-favicon.png";
 import "./gb-logo.css";
@@ -80,19 +81,15 @@ export default function LeagueApp() {
       </a>
     </div>
   );
-  if (isGallery)
+  if (isGallery || isHome)
     return (
-      <Suspense fallback={<div className="gair-loading">正在打开联赛图库…</div>}>
-        <Gallery league={parts[1] === "badminton" ? "badminton" : "football"} showVideos={parts[1] === "videos"} />
-      </Suspense>
-    );
-  if (isHome)
-    return (
-      <Suspense
-        fallback={<div className="gair-loading">正在打开 GAIR 超级联赛…</div>}
-      >
-        <GairHome />
-      </Suspense>
+      <GalleryAccessProvider>
+        <Suspense fallback={<div className="gair-loading">{isGallery ? "正在打开联赛图库…" : "正在打开 GAIR 超级联赛…"}</div>}>
+          {isGallery
+            ? <Gallery league={parts[1] === "badminton" ? "badminton" : "football"} showVideos={parts[1] === "videos"} />
+            : <GairHome />}
+        </Suspense>
+      </GalleryAccessProvider>
     );
   if (isBadminton)
     return (

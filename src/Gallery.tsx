@@ -16,21 +16,21 @@ import {
   GALLERY_ORIGINAL_MAX_BYTES,
   GALLERY_THUMB_MAX_BYTES,
   GALLERY_THUMB_MAX_DIMENSION,
+  MOSAIC_COLUMNS,
+  MOSAIC_ROWS,
   type GalleryLeague,
   type GalleryPage,
   type GalleryPhoto,
 } from "../lib/gallery.ts";
+import { getGalleryMemeAnalysis } from "../lib/gallery-memes.ts";
 import {
-  GALLERY_MEME_ANALYSES,
-  GALLERY_PHOTO_CAPTIONS,
-  getGalleryMemeAnalysis,
-} from "../lib/gallery-memes.ts";
+  albumUrl, GalleryPasswordForm, GalleryPreviews, GalleryThumbnail, useGalleryAccess, useGalleryImage,
+} from "./GalleryAccess";
 import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
-import { badmintonApiBase, badmintonRequest, badmintonToken } from "./badminton-api";
+import { badmintonToken } from "./badminton-api";
 import footballLogo from "./assets/g-super-league-logo-640.png";
 import badmintonLogo from "./assets/gb-league-logo-640.png";
-import "./gallery.css";
 
 const leagues = {
   football: { name: "G超桌足联赛", tag: "G超桌足", sport: "桌上足球", logo: footballLogo },
@@ -69,7 +69,6 @@ function GeminiStarIcon({ size = 15 }: { size?: number }) {
   );
 }
 const maxBatch = 6;
-const albumUrl = (league: GalleryLeague) => `${badmintonApiBase}/api/gallery/${league}`;
 const photoUrl = (league: GalleryLeague, photo: GalleryPhoto) => `${albumUrl(league)}/${photo.id}`;
 const thumbnailUrl = (league: GalleryLeague, photo: GalleryPhoto) => `${photoUrl(league, photo)}/thumbnail`;
 const formatDate = new Intl.DateTimeFormat("zh-CN", {
@@ -88,7 +87,23 @@ async function request(url: string, init: RequestInit = {}) {
   return response;
 }
 
-async function makeThumbnail(file: File): Promise<Blob> {
+function makeMosaic(thumbnail: HTMLCanvasElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = MOSAIC_COLUMNS;
+  canvas.height = MOSAIC_ROWS;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("无法生成马赛克预览");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(thumbnail, 0, 0, canvas.width, canvas.height);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let mosaic = "";
+  for (let i = 0; i < pixels.length; i += 4) {
+    for (let channel = 0; channel < 3; channel++) mosaic += (pixels[i + channel] >> 4).toString(16);
+  }
+  return mosaic;
+}
+
+async function makeThumbnail(file: File) {
   if (file.size > GALLERY_ORIGINAL_MAX_BYTES) throw new Error("原图超过 8 MB，请换一张试试");
   const url = URL.createObjectURL(file);
   try {
@@ -108,7 +123,8 @@ async function makeThumbnail(file: File): Promise<Blob> {
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     for (const quality of [0.88, 0.76, 0.64, 0.52, 0.4, 0.3]) {
       const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-      if (jpeg?.type === "image/jpeg" && jpeg.size <= GALLERY_THUMB_MAX_BYTES) return jpeg;
+      if (jpeg?.type === "image/jpeg" && jpeg.size <= GALLERY_THUMB_MAX_BYTES)
+        return { jpeg, mosaic: makeMosaic(canvas) };
     }
     throw new Error("缩略图生成失败，请换一张试试");
   } finally {
@@ -124,7 +140,6 @@ function UploadDialog({ league, close, published }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef<AbortController | null>(null);
   const [uploadToken, setUploadToken] = useState("");
-  const [verifying, setVerifying] = useState(false);
   const [target, setTarget] = useState(league);
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
@@ -133,34 +148,6 @@ function UploadDialog({ league, close, published }: {
     if (!dialog.current?.open) dialog.current?.showModal();
     return () => active.current?.abort();
   }, []);
-
-  async function verify(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (active.current) return;
-    const input = event.currentTarget.elements.namedItem("password") as HTMLInputElement;
-    const password = input.value;
-    const controller = new AbortController();
-    active.current = controller;
-    setVerifying(true);
-    setError("");
-    try {
-      // Keep this credential scoped to the upload dialog, without opening an admin session.
-      await badmintonRequest("/auth", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${password}` },
-        signal: controller.signal,
-      });
-      setUploadToken(password);
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      const invalid = e instanceof Error && "status" in e && e.status === 401;
-      setError(invalid ? "管理员密码不正确，请重新输入" : "暂时无法验证管理员密码，请重试");
-      input.select();
-    } finally {
-      active.current = null;
-      setVerifying(false);
-    }
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -174,7 +161,9 @@ function UploadDialog({ league, close, published }: {
       setProgress(i + 1);
       try {
         const body = new FormData();
-        body.set("thumbnail", await makeThumbnail(files[i]), "thumbnail.jpg");
+        const { jpeg, mosaic } = await makeThumbnail(files[i]);
+        body.set("mosaic", mosaic);
+        body.set("thumbnail", jpeg, "thumbnail.jpg");
         body.set("original", files[i]);
         const response = await request(albumUrl(target), {
           method: "POST", body, signal: controller.signal,
@@ -206,54 +195,52 @@ function UploadDialog({ league, close, published }: {
   return (
     <dialog ref={dialog} className="gallery-dialog" aria-labelledby="gallery-upload-title"
       onClose={close} onCancel={(event) => { if (progress !== null) event.preventDefault(); }}>
-      <form onSubmit={uploadToken ? submit : verify} className="gallery-upload-form">
+      <div className="gallery-upload-form">
         <div className="gallery-dialog-heading">
           <h2 id="gallery-upload-title">上传照片</h2>
           <button type="button" className="gallery-icon-button" aria-label="关闭上传"
             disabled={progress !== null} onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
-        {!uploadToken ? <>
-          <label className="gallery-field">G超管理员密码
-            <input type="password" name="password" autoComplete="current-password" required
-              maxLength={1024} readOnly={verifying} placeholder="验证后即可选择照片" />
-          </label>
-          {error && <p className="gallery-error" role="alert">{error}</p>}
-          <button type="submit" className="gallery-primary" disabled={verifying}>
-            <LockKeyhole size={17} />{verifying ? "正在验证…" : "验证并继续"}
-          </button>
-        </> : <>
-          <label className="gallery-field">所属联赛
-            <select value={target} disabled={progress !== null}
-              onChange={(event) => setTarget(event.target.value === "badminton" ? "badminton" : "football")}>
-              <option value="football">G超桌足联赛</option>
-              <option value="badminton">GB 羽毛球联赛</option>
-            </select>
-          </label>
-          <label className="gallery-field">选择照片
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={progress !== null}
-              onChange={(event) => {
-                const chosen = Array.from(event.target.files ?? []);
-                event.target.value = "";
-                if (!chosen.length) return;
-                if (chosen.length > maxBatch) {
-                  setFiles([]);
-                  setError(`一次最多选择 ${maxBatch} 张照片`);
-                } else {
-                  setFiles(chosen);
-                  setError("");
-                }
-              }} />
-          </label>
-          {files.length > 0 && <ul className="gallery-file-list" aria-label="已选照片">
-            {files.map((file, i) => <li key={i}>{file.name}</li>)}
-          </ul>}
-          <p className="gallery-hint">一次最多 {maxBatch} 张，单张原图最多 8 MB。照片会公开显示在选定的图库中。</p>
-          {error && <p className="gallery-error" role="alert">{error}</p>}
-          <button className="gallery-primary" type="submit" disabled={!files.length || progress !== null}>
-            <ImagePlus size={18} />{progress === null ? "上传到图库" : `正在上传 ${progress} / ${files.length}`}
-          </button>
-        </>}
-      </form>
+        {!uploadToken ? (
+          <GalleryPasswordForm upload notice={error} onVerified={(value) => {
+            setError("");
+            setUploadToken(value);
+          }} />
+        ) : (
+          <form onSubmit={submit} className="gallery-form-fields">
+            <label className="gallery-field">所属联赛
+              <select value={target} disabled={progress !== null}
+                onChange={(event) => setTarget(event.target.value === "badminton" ? "badminton" : "football")}>
+                <option value="football">G超桌足联赛</option>
+                <option value="badminton">GB 羽毛球联赛</option>
+              </select>
+            </label>
+            <label className="gallery-field">选择照片
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={progress !== null}
+                onChange={(event) => {
+                  const chosen = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (!chosen.length) return;
+                  if (chosen.length > maxBatch) {
+                    setFiles([]);
+                    setError(`一次最多选择 ${maxBatch} 张照片`);
+                  } else {
+                    setFiles(chosen);
+                    setError("");
+                  }
+                }} />
+            </label>
+            {files.length > 0 && <ul className="gallery-file-list" aria-label="已选照片">
+              {files.map((file, i) => <li key={i}>{file.name}</li>)}
+            </ul>}
+            <p className="gallery-hint">一次最多 {maxBatch} 张，单张原图最多 8 MB。浏览照片需要验证管理员密码。</p>
+            {error && <p className="gallery-error" role="alert">{error}</p>}
+            <button className="gallery-primary" type="submit" disabled={!files.length || progress !== null}>
+              <ImagePlus size={18} />{progress === null ? "上传到图库" : `正在上传 ${progress} / ${files.length}`}
+            </button>
+          </form>
+        )}
+      </div>
     </dialog>
   );
 }
@@ -281,10 +268,13 @@ function PhotoDialog({
   const token = adminToken() || badmintonToken();
   const total = photos.length;
   const canStep = total > 1;
-  const curated = photo ? GALLERY_MEME_ANALYSES[photo.id] : undefined;
+  const thumbnail = useGalleryImage(photo && thumbnailUrl(league, photo));
+  const original = useGalleryImage(photo && photoUrl(league, photo));
+  const curated = photo?.analysis;
   const meme = photo ? getGalleryMemeAnalysis({ ...photo, league }) : null;
   const provider = meme?.provider ?? "Gemini";
-  const caption = photo ? GALLERY_PHOTO_CAPTIONS[photo.id] : undefined;
+  const caption = photo?.caption;
+  const loadFailed = original === "" || imageState === "error";
   const commentaryTitle = curated?.title || meme?.title || leagues[league].name;
 
   useEffect(() => {
@@ -362,14 +352,14 @@ function PhotoDialog({
 
         <div className="gallery-photo-split" key={photo.id}>
           <div className="gallery-photo-stage">
-            <img src={thumbnailUrl(league, photo)} alt="" aria-hidden="true" className="gallery-photo-backdrop" />
-            {imageState !== "ready" && (
-              <img src={thumbnailUrl(league, photo)} alt="" className="gallery-photo-img" />
+            {thumbnail && <img src={thumbnail} alt="" aria-hidden="true" className="gallery-photo-backdrop" />}
+            {imageState !== "ready" && thumbnail && (
+              <img src={thumbnail} alt="" className="gallery-photo-img" />
             )}
-            {imageState !== "error" && (
+            {!loadFailed && original && (
               <img
                 key={`${league}:${photo.id}`}
-                src={photoUrl(league, photo)}
+                src={original}
                 alt={`${leagues[league].name}照片：${commentaryTitle}`}
                 className={imageState === "loading" ? "gallery-photo-img gallery-original-pending" : "gallery-photo-img"}
                 onLoad={() => setImageState("ready")}
@@ -386,11 +376,11 @@ function PhotoDialog({
                 </button>
               </>
             )}
-            {imageState === "loading" && (
+            {!loadFailed && imageState === "loading" && (
               <span className="gallery-stage-status" role="status">正在加载高清原图…</span>
             )}
-            {imageState === "error" && (
-              <span className="gallery-stage-status is-error" role="alert">原图加载失败，当前展示缩略图</span>
+            {loadFailed && (
+              <span className="gallery-stage-status is-error" role="alert">原图加载失败，请稍后重试</span>
             )}
           </div>
 
@@ -452,6 +442,7 @@ function PhotoDialog({
 }
 
 function Album({ league, upload }: { league: GalleryLeague; upload: () => void }) {
+  const { read } = useGalleryAccess();
   const controller = useRef<AbortController | null>(null);
   const [page, setPage] = useState<GalleryPage | null>(null);
   const [error, setError] = useState("");
@@ -465,7 +456,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
     setLoading(true);
     try {
       const url = albumUrl(league) + (before ? `?before=${encodeURIComponent(before)}` : "");
-      const response = await request(url, { signal: current.signal });
+      const response = await read(url, current.signal);
       const next = await response.json() as GalleryPage;
       if (!current.signal.aborted) setPage((old) => before && old
         ? { photos: [...old.photos, ...next.photos], next: next.next }
@@ -480,7 +471,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
     setSelectedIndex(null);
     void load();
     return () => controller.current?.abort();
-  }, [league]);
+  }, [league, read]);
   return (
     <section aria-label={`${leagues[league].name}图库`} aria-busy={loading}>
       {error && <div className="gallery-load-error" role="alert"><p>{error}</p>
@@ -495,9 +486,9 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
       </div>}
       {page && page.photos.length > 0 && <div className="gallery-grid">
         {page.photos.map((photo, index) => {
-          const curated = GALLERY_MEME_ANALYSES[photo.id];
+          const curated = photo.analysis;
           const meme = getGalleryMemeAnalysis({ ...photo, league });
-          const cardTitle = GALLERY_PHOTO_CAPTIONS[photo.id] ?? meme.title;
+          const cardTitle = meme.title;
           const provider = meme.provider ?? "Gemini";
           return (
             <figure key={photo.id} className="gallery-card">
@@ -507,7 +498,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
                 aria-label={`查看 ${cardTitle} 与梗图解读`}
                 onClick={() => setSelectedIndex(index)}
               >
-                <img src={thumbnailUrl(league, photo)} alt={`${leagues[league].name}照片：${cardTitle}`} loading="lazy" decoding="async" />
+                <GalleryThumbnail url={thumbnailUrl(league, photo)} alt={`${leagues[league].name}照片：${cardTitle}`} />
                 {curated && (
                   <span className="gallery-card-meme-pill">
                     {provider === "Gemini" ? <GeminiStarIcon size={12} /> : <Sparkles size={11} aria-hidden="true" />}
@@ -567,6 +558,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
 }
 
 export default function Gallery({ league, showVideos = false }: { league: GalleryLeague; showVideos?: boolean }) {
+  const { unlocked, unlock, lock } = useGalleryAccess();
   const [uploading, setUploading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState("");
@@ -584,9 +576,14 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
         <section className="gallery-hero">
           <div><span className="gallery-eyebrow"><Images size={15} /> GAIR / MATCHDAY GALLERY</span>
             <h1>联赛图库</h1>
-            {!showVideos && <p>收集球桌边和球场上的精彩瞬间。点选任意照片，即可查看大图与专属梗图解读。</p>}
+            {!showVideos && <p>{unlocked ? "点选照片即可查看原图和解读。" : "输入 G超管理员密码，查看照片和梗图解读。"}</p>}
           </div>
-          {!showVideos && <button className="gallery-primary" onClick={upload}><LockKeyhole size={18} /> 管理员上传</button>}
+          {!showVideos && <div className="gallery-hero-actions">
+            <button className="gallery-primary" onClick={unlocked ? lock : unlock}>
+              <LockKeyhole size={17} />{unlocked ? "锁定图库" : "解锁图库"}
+            </button>
+            <button className="gallery-secondary" onClick={upload}><ImagePlus size={17} /> 管理员上传</button>
+          </div>}
         </section>
         <nav className="gallery-albums" aria-label="选择联赛图库">
           {(Object.keys(leagues) as GalleryLeague[]).map((key) => <a key={key} href={`#gallery/${key}`}
@@ -600,7 +597,9 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
           </a>
         </nav>
         {notice && <p className="gallery-notice" role="status">{notice}</p>}
-        {showVideos ? <GalleryVideos /> : <Album key={`${league}:${refresh}`} league={league} upload={upload} />}
+        {showVideos ? <GalleryVideos /> : unlocked
+          ? <Album key={`${league}:${refresh}`} league={league} upload={upload} />
+          : <GalleryPreviews key={`${league}:${refresh}`} league={league} />}
       </main>
       {uploading && !showVideos && <UploadDialog league={league} close={() => setUploading(false)} published={(target, count) => {
         setNotice(`已在${leagues[target].name}图库保存 ${count} 张照片。`);

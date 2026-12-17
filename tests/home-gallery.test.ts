@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { shuffleAndSampleGallery, type HomeGalleryItem } from "../lib/gallery.ts";
 import {
   buildRandomOrder,
-  GALLERY_MEME_ANALYSES,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
 
@@ -43,18 +42,16 @@ test("buildRandomOrder avoids repeating the previous item at cycle boundary", ()
   assert.deepEqual(buildRandomOrder(1, 0), [0]);
 });
 
-test("all pre-authored gallery meme analyses are complete and fallback works for new photos", () => {
-  const entries = Object.entries(GALLERY_MEME_ANALYSES);
-  assert.equal(entries.length, 53);
-  for (const [id, analysis] of entries) {
-    assert.match(id, /^[0-9a-f]{64}$/);
-    assert.ok(analysis.title.length > 0);
-    assert.ok(analysis.tags.length >= 2);
-    assert.ok(analysis.punchline.length > 10);
-    assert.ok(analysis.analysis.length > 10);
-    assert.ok(analysis.verdict.length > 5);
-  }
-
+test("authenticated commentary and caption take priority over generic league text", () => {
+  const item = makePool(1)[0];
+  const analysis = {
+    title: "比赛瞬间", tags: ["双打"], punchline: "比分追平",
+    analysis: "决胜局", verdict: "精彩",
+  };
+  assert.deepEqual(getGalleryMemeAnalysis({ ...item, analysis }), analysis);
+  assert.deepEqual(getGalleryMemeAnalysis({ ...item, analysis, caption: "自定义" }), {
+    ...analysis, title: "自定义",
+  });
   const unknownFootball = getGalleryMemeAnalysis({
     id: "f".repeat(64),
     createdAt: Date.now(),

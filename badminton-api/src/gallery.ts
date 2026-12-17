@@ -4,6 +4,7 @@ import {
   GALLERY_ORIGINAL_MAX_BYTES,
   GALLERY_THUMB_MAX_BYTES,
   GALLERY_THUMB_MAX_DIMENSION,
+  isMosaic,
   type GalleryPage,
   type GalleryPhoto,
 } from "../../lib/gallery.ts";
@@ -15,7 +16,7 @@ const maxAlbumBytes = 160_000_000;
 const originalPartBytes = 500_000;
 const maxUploadBytes = GALLERY_ORIGINAL_MAX_BYTES + GALLERY_THUMB_MAX_BYTES + 32_768;
 const dayMs = 24 * 60 * 60 * 1000;
-const noStore = { "Cache-Control": "no-store" };
+const noStore = { "Cache-Control": "private, no-store" };
 const error = (message: string, status: number) =>
   Response.json({ error: message }, { status, headers: noStore });
 
@@ -131,12 +132,14 @@ async function readUpload(request: Request, contentType: string) {
   const bytes = new Uint8Array(await original.arrayBuffer());
   const mime = imageType(bytes);
   if (!mime) return error("请选择有效的 JPG、PNG 或 WebP 照片", 415);
-  return { jpeg, original: bytes, mime };
+  const mosaic = form.get("mosaic");
+  if (mosaic !== null && !isMosaic(mosaic)) return error("马赛克预览格式无效", 400);
+  return { jpeg, original: bytes, mime, mosaic };
 }
 
 function imageResponse(body: BodyInit, mime: string) {
   return new Response(body, {
-    headers: { "Content-Type": mime, "Cache-Control": "public, max-age=120" },
+    headers: { "Content-Type": mime, ...noStore },
   });
 }
 
@@ -163,6 +166,7 @@ async function storePhoto(
   jpeg: Uint8Array<ArrayBuffer>,
   original?: Uint8Array<ArrayBuffer>,
   mime?: string,
+  mosaic?: string | null,
 ) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", original ?? jpeg));
   const photoId = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -192,6 +196,13 @@ async function storePhoto(
       statements.push(part.bind(league, photoId, offset / originalPartBytes, chunk.toHex(), originalSize));
     }
   }
+  if (mosaic) {
+    statements.push(db.prepare(
+      `INSERT INTO gallery_photo_details (league, id, mosaic)
+       SELECT league, id, ? FROM gallery_photos WHERE league = ? AND id = ?
+       ON CONFLICT (league, id) DO NOTHING`,
+    ).bind(mosaic, league, photoId));
+  }
   const [insert] = await db.batch<GalleryPhoto>(statements);
   if (insert.results[0]) return Response.json(insert.results[0], { status: 201, headers: noStore });
   const existing = await db.prepare("SELECT id, created_at AS createdAt FROM gallery_photos WHERE league = ? AND id = ?")
@@ -206,21 +217,37 @@ export async function handleGallery(
   administrator: () => Promise<boolean>,
 ): Promise<Response> {
   const url = new URL(request.url);
+  // This is the only public read. Never select photo bytes, identifiers or commentary here.
+  const preview = /^\/api\/gallery\/(football|badminton)\/previews$/.exec(url.pathname);
+  if (request.method === "GET" && preview) {
+    const { results } = await db.prepare(
+      `SELECT d.mosaic FROM gallery_photos p
+       LEFT JOIN gallery_photo_details d USING (league, id)
+       WHERE p.league = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 6`,
+    ).bind(preview[1]).all<{ mosaic: string | null }>();
+    const mosaics = results.map(({ mosaic }) => isMosaic(mosaic) ? mosaic : null);
+    return Response.json({ mosaics }, { headers: noStore });
+  }
   const route = /^\/api\/gallery\/(football|badminton)(?:\/([0-9a-f]{64})(\/thumbnail)?)?$/.exec(url.pathname);
   if (!route) return error("图库不存在", 404);
   const [, league, id, thumbnail] = route;
+  if (request.method === "GET" && !(await administrator()))
+    return error("请先验证 G超管理员密码再查看照片", 401);
 
   if (request.method === "GET" && !id) {
     const before = url.searchParams.get("before");
     const cursor = before === null ? null : /^(\d{1,13})\.([0-9a-f]{64})$/.exec(before);
     if (before !== null && !cursor) return error("分页位置无效，请刷新后重试", 400);
     const { results } = await db.prepare(
-      `SELECT id, created_at AS createdAt FROM gallery_photos
-       WHERE league = ?1 AND (created_at, id) < (?2, ?3)
-       ORDER BY created_at DESC, id DESC LIMIT ?4`,
+      `SELECT p.id, p.created_at AS createdAt, d.caption, d.analysis FROM gallery_photos p
+       LEFT JOIN gallery_photo_details d USING (league, id)
+       WHERE p.league = ?1 AND (p.created_at, p.id) < (?2, ?3)
+       ORDER BY p.created_at DESC, p.id DESC LIMIT ?4`,
     ).bind(league, cursor ? Number(cursor[1]) : 9_999_999_999_999, cursor?.[2] ?? "", pageSize + 1)
-      .all<GalleryPhoto>();
-    const photos = results.slice(0, pageSize);
+      .all<{ id: string; createdAt: number; caption: string | null; analysis: string | null }>();
+    const photos = results.slice(0, pageSize).map(({ id, createdAt, caption, analysis }) => ({
+      id, createdAt, caption: caption ?? undefined, analysis: analysis ? JSON.parse(analysis) : undefined,
+    }));
     const last = photos.at(-1);
     const page: GalleryPage = {
       photos,
@@ -253,7 +280,7 @@ export async function handleGallery(
     if (contentType.startsWith("multipart/form-data;")) {
       const upload = await readUpload(request, contentType);
       if (upload instanceof Response) return upload;
-      return storePhoto(db, league, upload.jpeg, upload.original, upload.mime);
+      return storePhoto(db, league, upload.jpeg, upload.original, upload.mime, upload.mosaic);
     }
     if (contentType !== "image/jpeg")
       return error("请通过图库页面选择照片并上传", 415);
