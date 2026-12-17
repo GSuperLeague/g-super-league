@@ -354,7 +354,7 @@ export function HomeGallerySpotlight() {
           <Images size={24} aria-hidden="true" />
           <div>
             <b>联赛图库还没有照片</b>
-            <span>前往图库上传赛场精彩瞬间，首页将随机展示并附上梗图解读。</span>
+            <span>管理员上传照片后，首页将随机展示照片和梗图解读。</span>
           </div>
           <a className="home-spotlight-all-link" href="#gallery/football">
             前往图库 <ArrowUpRight size={15} />
