@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Images,
+  LockKeyhole,
   Maximize2,
   Shuffle,
   Sparkles,
@@ -16,7 +17,7 @@ import {
   buildRandomOrder,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
-import { badmintonApiBase } from "./badminton-api";
+import { albumUrl, GalleryPreviews, useGalleryAccess, useGalleryImage } from "./GalleryAccess";
 import "./home-gallery-spotlight.css";
 
 const AUTO_SWITCH_MS = 30_000;
@@ -33,9 +34,6 @@ const formatDate = new Intl.DateTimeFormat("zh-CN", {
   day: "numeric",
   timeZone: "Asia/Shanghai",
 });
-
-const albumUrl = (league: GalleryLeague) =>
-  `${badmintonApiBase}/api/gallery/${league}`;
 
 const photoUrl = (item: HomeGalleryItem) =>
   `${albumUrl(item.league)}/${item.id}`;
@@ -78,6 +76,7 @@ function GeminiStarIcon({ size = 16 }: { size?: number }) {
 async function fetchLeaguePhotos(
   league: GalleryLeague,
   signal: AbortSignal,
+  read: ReturnType<typeof useGalleryAccess>["read"],
 ): Promise<HomeGalleryItem[]> {
   const items: HomeGalleryItem[] = [];
   let cursor: string | null = null;
@@ -85,12 +84,7 @@ async function fetchLeaguePhotos(
     const url =
       albumUrl(league) +
       (cursor ? `?before=${encodeURIComponent(cursor)}` : "");
-    const response = await fetch(url, {
-      signal,
-      credentials: "omit",
-      cache: "no-store",
-    });
-    if (!response.ok) break;
+    const response = await read(url, signal);
     const data = (await response.json()) as GalleryPage;
     if (!Array.isArray(data.photos)) break;
     for (const photo of data.photos) {
@@ -113,6 +107,9 @@ function SpotlightLightbox({
   const [imageState, setImageState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  const thumbnail = useGalleryImage(thumbnailUrl(item));
+  const original = useGalleryImage(photoUrl(item));
+  const loadFailed = original === "" || imageState === "error";
   const meta = LEAGUE_META[item.league];
   const meme = getGalleryMemeAnalysis(item);
 
@@ -166,17 +163,17 @@ function SpotlightLightbox({
         </header>
 
         <div className="home-spotlight-lightbox-stage">
-          {imageState !== "ready" && (
+          {thumbnail && imageState !== "ready" && (
             <img
-              src={thumbnailUrl(item)}
+              src={thumbnail}
               alt=""
               className="home-spotlight-lightbox-thumb"
             />
           )}
-          {imageState !== "error" && (
+          {original && !loadFailed && (
             <img
               key={`${item.league}:${item.id}`}
-              src={photoUrl(item)}
+              src={original}
               alt={`${meta.name}照片：${meme.title}`}
               className={
                 imageState === "loading"
@@ -191,10 +188,10 @@ function SpotlightLightbox({
 
         <footer className="home-spotlight-lightbox-foot">
           <span>
-            {imageState === "loading"
-              ? "正在加载高清原图…"
-              : imageState === "error"
-                ? "原图加载失败，当前展示缩略图"
+            {loadFailed
+              ? "原图加载失败，请稍后重试"
+              : imageState === "loading"
+                ? "正在加载高清原图…"
                 : meme.verdict}
           </span>
         </footer>
@@ -204,6 +201,26 @@ function SpotlightLightbox({
 }
 
 export function HomeGallerySpotlight() {
+  const { unlocked } = useGalleryAccess();
+  if (unlocked) return <UnlockedSpotlight />;
+  return (
+    <section className="home-spotlight" aria-label="联赛图库">
+      <header className="home-spotlight-head">
+        <div>
+          <h2>赛场名场面 · 随机盲盒</h2>
+          <p>输入 G超管理员密码，查看照片和梗图解读。</p>
+        </div>
+        <a className="home-spotlight-all-link" href="#gallery/football">
+          全部图库 <ArrowUpRight size={15} />
+        </a>
+      </header>
+      <GalleryPreviews />
+    </section>
+  );
+}
+
+function UnlockedSpotlight() {
+  const { read, lock } = useGalleryAccess();
   const [pool, setPool] = useState<HomeGalleryItem[]>([]);
   const [order, setOrder] = useState<number[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -217,8 +234,8 @@ export function HomeGallerySpotlight() {
     const loadAll = async () => {
       try {
         const [football, badminton] = await Promise.all([
-          fetchLeaguePhotos("football", controller.signal).catch(() => []),
-          fetchLeaguePhotos("badminton", controller.signal).catch(() => []),
+          fetchLeaguePhotos("football", controller.signal, read).catch(() => []),
+          fetchLeaguePhotos("badminton", controller.signal, read).catch(() => []),
         ]);
         if (controller.signal.aborted) return;
         const combined = [...football, ...badminton];
@@ -239,7 +256,7 @@ export function HomeGallerySpotlight() {
     };
     void loadAll();
     return () => controller.abort();
-  }, []);
+  }, [read]);
 
   const currentItem =
     status === "ready" && pool.length > 0 && order.length > 0
@@ -281,14 +298,7 @@ export function HomeGallerySpotlight() {
     }
   }, [status, pool.length, remainingMs, advanceRandom]);
 
-  // Preload next thumbnail in the shuffled queue so switching feels instant
-  useEffect(() => {
-    if (status !== "ready" || pool.length <= 1 || order.length <= 1) return;
-    const nextItem = pool[order[(cursor + 1) % order.length]];
-    if (!nextItem) return;
-    const img = new Image();
-    img.src = thumbnailUrl(nextItem);
-  }, [status, pool, order, cursor]);
+  const thumbnail = useGalleryImage(currentItem ? thumbnailUrl(currentItem) : undefined);
 
   const remainingSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
   const progressPercent = Math.min(
@@ -315,6 +325,9 @@ export function HomeGallerySpotlight() {
           </p>
         </div>
         <div className="home-spotlight-controls">
+          <button className="home-spotlight-ctrl" onClick={lock}>
+            <LockKeyhole size={14} /> 锁定图库
+          </button>
           {status === "ready" && pool.length > 1 && (
             <button
               type="button"
@@ -380,13 +393,13 @@ export function HomeGallerySpotlight() {
                 aria-label={`当前展示：${meme.title}。点击切换到随机下一张`}
               >
                 <img
-                  src={thumbnailUrl(currentItem)}
+                  src={thumbnail || undefined}
                   alt=""
                   aria-hidden="true"
                   className="home-spotlight-backdrop"
                 />
                 <img
-                  src={thumbnailUrl(currentItem)}
+                  src={thumbnail || undefined}
                   alt={`${meta.name}：${meme.title}`}
                   className="home-spotlight-photo"
                   decoding="async"
