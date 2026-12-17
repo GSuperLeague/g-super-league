@@ -248,6 +248,7 @@ export async function handleGallery(
 
   if (request.method === "POST" && !id) {
     if (!request.headers.has("Origin")) return error("请从联赛网站上传照片", 403);
+    if (!(await administrator())) return error("请先验证 G超管理员密码再上传照片", 401);
     const contentType = request.headers.get("Content-Type") ?? "";
     if (contentType.startsWith("multipart/form-data;")) {
       const upload = await readUpload(request, contentType);

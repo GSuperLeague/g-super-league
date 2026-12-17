@@ -75,13 +75,41 @@ const call = (
   path: string,
   init: NonNullable<Parameters<Miniflare["dispatchFetch"]>[1]> = {},
 ) => runtime.dispatchFetch(`https://league.example/api/badminton${path}`, init);
+test("both galleries reject unauthenticated uploads before reading legacy or multipart bodies", async () => {
+  const db = await runtime.getD1Database("DB", "gb");
+  const jpeg = await readFile("tests/fixtures/gallery.jpg");
+  const origin = "https://league.example";
+  const counts = () => db.prepare(
+    "SELECT (SELECT COUNT(*) FROM gallery_photos) AS photos, (SELECT COUNT(*) FROM gallery_original_parts) AS parts",
+  ).first();
+  const before = await counts();
+  for (const league of ["football", "badminton"]) {
+    const url = `https://league.example/api/gallery/${league}`;
+    const preflight = await runtime.dispatchFetch(url, {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Headers": "authorization" },
+    });
+    assert.equal(preflight.status, 204);
+    assert.match(preflight.headers.get("Access-Control-Allow-Headers") ?? "", /authorization/i);
+    for (const type of ["image/jpeg", "multipart/form-data; boundary=test"]) {
+      for (const token of ["", "Bearer invalid"]) {
+        const headers: Record<string, string> = { Origin: origin, "Content-Type": type };
+        if (token) headers.Authorization = token;
+        const response = await runtime.dispatchFetch(url, { method: "POST", headers, body: jpeg });
+        assert.equal(response.status, 401);
+        assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+      }
+    }
+  }
+  assert.deepEqual(await counts(), before);
+});
 test("gallery uploads are bounded, idempotent, and separated by league", async () => {
   const db = await runtime.getD1Database("DB", "gb");
   const jpeg = await readFile("tests/fixtures/gallery.jpg");
   const gallery = (path: string, init?: Parameters<Miniflare["dispatchFetch"]>[1]) =>
     runtime.dispatchFetch(`https://league.example/api/gallery/${path}`, init);
   const upload = (league: string, body: Uint8Array = jpeg, origin = "https://league.example") =>
-    gallery(league, { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body });
+    gallery(league, { method: "POST", headers: { Origin: origin, Authorization: `Bearer ${key}`, "Content-Type": "image/jpeg" }, body });
   const snapshot = await db.prepare("SELECT data,revision FROM badminton_league WHERE id='main'").first();
   assert.equal((await upload("football", jpeg, "https://other.example")).status, 403);
   assert.equal((await upload("football", new Uint8Array(GALLERY_MAX_BYTES + 1))).status, 413);
@@ -122,7 +150,7 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
   const contentType = multipart.headers.get("Content-Type");
   assert(contentType);
   const upload = () => runtime.dispatchFetch(album, {
-    method: "POST", headers: { Origin: "https://league.example", "Content-Type": contentType }, body: encoded,
+    method: "POST", headers: { Origin: "https://league.example", Authorization: `Bearer ${key}`, "Content-Type": contentType }, body: encoded,
   });
   const saved = await upload();
   assert.equal(saved.status, 201, await saved.clone().text());

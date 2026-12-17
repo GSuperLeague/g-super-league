@@ -7,6 +7,7 @@ import {
   Film,
   ImagePlus,
   Images,
+  LockKeyhole,
   Maximize2,
   Sparkles,
   X,
@@ -26,7 +27,7 @@ import {
 } from "../lib/gallery-memes.ts";
 import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
-import { badmintonApiBase, badmintonToken } from "./badminton-api";
+import { badmintonApiBase, badmintonRequest, badmintonToken } from "./badminton-api";
 import footballLogo from "./assets/g-super-league-logo-640.png";
 import badmintonLogo from "./assets/gb-league-logo-640.png";
 import "./gallery.css";
@@ -75,10 +76,13 @@ const formatDate = new Intl.DateTimeFormat("zh-CN", {
   year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Shanghai",
 });
 
+class GalleryAuthError extends Error {}
+
 async function request(url: string, init: RequestInit = {}) {
   const response = await fetch(url, { ...init, credentials: "omit" });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: string } | null;
+    if (response.status === 401) throw new GalleryAuthError(body?.error || "请重新验证管理员密码");
     throw new Error(body?.error || "图库暂时无法连接，请稍后重试");
   }
   return response;
@@ -119,6 +123,8 @@ function UploadDialog({ league, close, published }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef<AbortController | null>(null);
+  const [uploadToken, setUploadToken] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [target, setTarget] = useState(league);
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
@@ -128,9 +134,37 @@ function UploadDialog({ league, close, published }: {
     return () => active.current?.abort();
   }, []);
 
+  async function verify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (active.current) return;
+    const input = event.currentTarget.elements.namedItem("password") as HTMLInputElement;
+    const password = input.value;
+    const controller = new AbortController();
+    active.current = controller;
+    setVerifying(true);
+    setError("");
+    try {
+      // Keep this credential scoped to the upload dialog, without opening an admin session.
+      await badmintonRequest("/auth", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${password}` },
+        signal: controller.signal,
+      });
+      setUploadToken(password);
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      const invalid = e instanceof Error && "status" in e && e.status === 401;
+      setError(invalid ? "管理员密码不正确，请重新输入" : "暂时无法验证管理员密码，请重试");
+      input.select();
+    } finally {
+      active.current = null;
+      setVerifying(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (files.length === 0 || active.current) return;
+    if (!uploadToken || files.length === 0 || active.current) return;
     const controller = new AbortController();
     active.current = controller;
     const failed: File[] = [];
@@ -144,11 +178,18 @@ function UploadDialog({ league, close, published }: {
         body.set("original", files[i]);
         const response = await request(albumUrl(target), {
           method: "POST", body, signal: controller.signal,
+          headers: { Authorization: `Bearer ${uploadToken}` },
         });
         const photo = await response.json() as GalleryPhoto;
         if (!photo.id) throw new Error("服务器未确认照片已保存，请重试");
       } catch (e) {
         if (controller.signal.aborted) return;
+        if (e instanceof GalleryAuthError) {
+          setUploadToken("");
+          failed.push(...files.slice(i));
+          detail = e.message;
+          break;
+        }
         failed.push(files[i]);
         if (!detail) detail = e instanceof Error ? e.message : "上传失败，请重试";
       }
@@ -165,42 +206,53 @@ function UploadDialog({ league, close, published }: {
   return (
     <dialog ref={dialog} className="gallery-dialog" aria-labelledby="gallery-upload-title"
       onClose={close} onCancel={(event) => { if (progress !== null) event.preventDefault(); }}>
-      <form onSubmit={submit} className="gallery-upload-form">
+      <form onSubmit={uploadToken ? submit : verify} className="gallery-upload-form">
         <div className="gallery-dialog-heading">
-          <div><span className="gallery-eyebrow">SHARE A PHOTO</span><h2 id="gallery-upload-title">上传照片</h2></div>
+          <h2 id="gallery-upload-title">上传照片</h2>
           <button type="button" className="gallery-icon-button" aria-label="关闭上传"
             disabled={progress !== null} onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
-        <label className="gallery-field">所属联赛
-          <select value={target} disabled={progress !== null}
-            onChange={(event) => setTarget(event.target.value === "badminton" ? "badminton" : "football")}>
-            <option value="football">G超桌足联赛</option>
-            <option value="badminton">GB 羽毛球联赛</option>
-          </select>
-        </label>
-        <label className="gallery-field">选择照片
-          <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={progress !== null}
-            onChange={(event) => {
-              const chosen = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              if (!chosen.length) return;
-              if (chosen.length > maxBatch) {
-                setFiles([]);
-                setError(`一次最多选择 ${maxBatch} 张照片`);
-              } else {
-                setFiles(chosen);
-                setError("");
-              }
-            }} />
-        </label>
-        {files.length > 0 && <ul className="gallery-file-list" aria-label="已选照片">
-          {files.map((file, i) => <li key={i}>{file.name}</li>)}
-        </ul>}
-        <p className="gallery-hint">一次最多 {maxBatch} 张，单张原图最多 8 MB。照片会公开显示在选定的图库中。</p>
-        {error && <p className="gallery-error" role="alert">{error}</p>}
-        <button className="gallery-primary" type="submit" disabled={!files.length || progress !== null}>
-          <ImagePlus size={18} />{progress === null ? "上传到图库" : `正在上传 ${progress} / ${files.length}`}
-        </button>
+        {!uploadToken ? <>
+          <label className="gallery-field">G超管理员密码
+            <input type="password" name="password" autoComplete="current-password" required
+              maxLength={1024} readOnly={verifying} placeholder="验证后即可选择照片" />
+          </label>
+          {error && <p className="gallery-error" role="alert">{error}</p>}
+          <button type="submit" className="gallery-primary" disabled={verifying}>
+            <LockKeyhole size={17} />{verifying ? "正在验证…" : "验证并继续"}
+          </button>
+        </> : <>
+          <label className="gallery-field">所属联赛
+            <select value={target} disabled={progress !== null}
+              onChange={(event) => setTarget(event.target.value === "badminton" ? "badminton" : "football")}>
+              <option value="football">G超桌足联赛</option>
+              <option value="badminton">GB 羽毛球联赛</option>
+            </select>
+          </label>
+          <label className="gallery-field">选择照片
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={progress !== null}
+              onChange={(event) => {
+                const chosen = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (!chosen.length) return;
+                if (chosen.length > maxBatch) {
+                  setFiles([]);
+                  setError(`一次最多选择 ${maxBatch} 张照片`);
+                } else {
+                  setFiles(chosen);
+                  setError("");
+                }
+              }} />
+          </label>
+          {files.length > 0 && <ul className="gallery-file-list" aria-label="已选照片">
+            {files.map((file, i) => <li key={i}>{file.name}</li>)}
+          </ul>}
+          <p className="gallery-hint">一次最多 {maxBatch} 张，单张原图最多 8 MB。照片会公开显示在选定的图库中。</p>
+          {error && <p className="gallery-error" role="alert">{error}</p>}
+          <button className="gallery-primary" type="submit" disabled={!files.length || progress !== null}>
+            <ImagePlus size={18} />{progress === null ? "上传到图库" : `正在上传 ${progress} / ${files.length}`}
+          </button>
+        </>}
       </form>
     </dialog>
   );
@@ -439,7 +491,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
         <span className="gallery-empty-icon"><Camera size={32} strokeWidth={1.5} /></span>
         <h2>这个图库还没有照片</h2>
         <p>分享一张比赛现场或联赛合影。</p>
-        <button className="gallery-secondary" onClick={upload}><ImagePlus size={17} /> 上传第一张照片</button>
+        <button className="gallery-secondary" onClick={upload}><LockKeyhole size={17} /> 管理员上传</button>
       </div>}
       {page && page.photos.length > 0 && <div className="gallery-grid">
         {page.photos.map((photo, index) => {
@@ -534,7 +586,7 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
             <h1>联赛图库</h1>
             {!showVideos && <p>收集球桌边和球场上的精彩瞬间。点选任意照片，即可查看大图与专属梗图解读。</p>}
           </div>
-          {!showVideos && <button className="gallery-primary" onClick={upload}><ImagePlus size={20} /> 上传照片</button>}
+          {!showVideos && <button className="gallery-primary" onClick={upload}><LockKeyhole size={18} /> 管理员上传</button>}
         </section>
         <nav className="gallery-albums" aria-label="选择联赛图库">
           {(Object.keys(leagues) as GalleryLeague[]).map((key) => <a key={key} href={`#gallery/${key}`}
