@@ -4,7 +4,7 @@ import {
 } from "react";
 import { LockKeyhole, X } from "lucide-react";
 import { badmintonApiBase, badmintonRequest } from "./badminton-api";
-import { isMosaic, MOSAIC_COLUMNS, MOSAIC_ROWS, type GalleryLeague } from "../lib/gallery.ts";
+import type { GalleryLeague } from "../lib/gallery.ts";
 import "./gallery.css";
 
 export const albumUrl = (league: GalleryLeague) => `${badmintonApiBase}/api/gallery/${league}`;
@@ -167,50 +167,4 @@ export function GalleryThumbnail({ url, alt }: { url: string; alt: string }) {
     return () => observer.disconnect();
   }, []);
   return <img ref={ref} src={src || undefined} alt={alt} decoding="async" />;
-}
-
-function Mosaic({ colors }: { colors: string | null }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const context = ref.current?.getContext("2d");
-    if (!context) return;
-    const palette = ["456", "574", "685", "898", "9a8", "abc"];
-    const valid = isMosaic(colors);
-    for (let i = 0; i < MOSAIC_COLUMNS * MOSAIC_ROWS; i++) {
-      const cell = valid ? colors.slice(i * 3, i * 3 + 3) : palette[(i * 5 + Math.floor(i / 3)) % palette.length];
-      context.fillStyle = "#" + cell;
-      context.fillRect(i % MOSAIC_COLUMNS, Math.floor(i / MOSAIC_COLUMNS), 1, 1);
-    }
-  }, [colors]);
-  return <canvas ref={ref} width={MOSAIC_COLUMNS} height={MOSAIC_ROWS} aria-hidden="true" />;
-}
-
-export function GalleryPreviews({ league }: { league?: GalleryLeague }) {
-  const { unlock } = useGalleryAccess();
-  const [previews, setPreviews] = useState<(string | null)[] | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const albums: GalleryLeague[] = league ? [league] : ["football", "badminton"];
-    async function preview(album: GalleryLeague) {
-      const res = await fetch(albumUrl(album) + "/previews", {
-        signal: controller.signal, credentials: "omit", cache: "no-store",
-      });
-      if (!res.ok) throw new Error("预览不可用");
-      const { mosaics } = await res.json() as { mosaics: (string | null)[] };
-      return league ? mosaics : mosaics.slice(0, album === "football" ? 2 : 1);
-    }
-    void Promise.all(albums.map((album) => preview(album).catch(() => [null]))).then((lists) => {
-      if (!controller.signal.aborted) setPreviews(lists.flat());
-    });
-    return () => controller.abort();
-  }, [league]);
-  if (previews?.length === 0) return <p className="gallery-state">图库暂时没有照片</p>;
-  return (
-    <button className="gallery-mosaics" type="button" onClick={unlock} aria-label="解锁查看照片和梗图解读">
-      {(previews ?? [null, null, null]).map((colors, index) =>
-        <span className="gallery-mosaic" key={index}><Mosaic colors={colors} /></span>
-      )}
-      <span className="gallery-mosaic-unlock"><LockKeyhole size={17} />解锁查看</span>
-    </button>
-  );
 }

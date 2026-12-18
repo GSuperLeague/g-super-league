@@ -23,15 +23,6 @@ export const GALLERY_THUMB_MAX_BYTES = 70_000;
 export const GALLERY_THUMB_MAX_DIMENSION = 480;
 export const GALLERY_ORIGINAL_MAX_BYTES = 8_000_000;
 
-// Each cell contains three hexadecimal digits (RGB444), never encoded media.
-export const MOSAIC_COLUMNS = 8;
-export const MOSAIC_ROWS = 6;
-export function isMosaic(value: unknown): value is string {
-  return typeof value === "string" &&
-    value.length === MOSAIC_COLUMNS * MOSAIC_ROWS * 3 &&
-    /^[0-9a-f]+$/.test(value);
-}
-
 export function shuffleAndSampleGallery<T>(
   pool: readonly T[],
   limit = 16,

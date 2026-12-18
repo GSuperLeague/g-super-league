@@ -17,7 +17,7 @@ import {
   buildRandomOrder,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
-import { albumUrl, GalleryPreviews, useGalleryAccess, useGalleryImage } from "./GalleryAccess";
+import { albumUrl, useGalleryAccess, useGalleryImage } from "./GalleryAccess";
 import "./home-gallery-spotlight.css";
 
 const AUTO_SWITCH_MS = 30_000;
@@ -201,7 +201,7 @@ function SpotlightLightbox({
 }
 
 export function HomeGallerySpotlight() {
-  const { unlocked } = useGalleryAccess();
+  const { unlocked, unlock } = useGalleryAccess();
   if (unlocked) return <UnlockedSpotlight />;
   return (
     <section className="home-spotlight" aria-label="联赛图库">
@@ -210,11 +210,15 @@ export function HomeGallerySpotlight() {
           <h2>赛场名场面 · 随机盲盒</h2>
           <p>输入 G超管理员密码，查看照片和梗图解读。</p>
         </div>
-        <a className="home-spotlight-all-link" href="#gallery/football">
-          全部图库 <ArrowUpRight size={15} />
-        </a>
+        <div className="home-spotlight-controls">
+          <button type="button" className="home-spotlight-ctrl is-accent" onClick={unlock}>
+            <LockKeyhole size={14} /> 解锁图库
+          </button>
+          <a className="home-spotlight-all-link" href="#gallery/football">
+            全部图库 <ArrowUpRight size={15} />
+          </a>
+        </div>
       </header>
-      <GalleryPreviews />
     </section>
   );
 }
