@@ -21,9 +21,7 @@ import {
   type GalleryPhoto,
 } from "../lib/gallery.ts";
 import { getGalleryMemeAnalysis } from "../lib/gallery-memes.ts";
-import {
-  albumUrl, GalleryPasswordForm, GallerySamples, GalleryThumbnail, useGalleryAccess, useGalleryImage,
-} from "./GalleryAccess";
+import { albumUrl, GalleryPasswordForm, readGallery } from "./GalleryAccess";
 import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
 import { badmintonToken } from "./badminton-api";
@@ -182,7 +180,7 @@ function UploadDialog({ league, close, published }: {
             disabled={progress !== null} onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
         {!uploadToken ? (
-          <GalleryPasswordForm upload notice={error} onVerified={(value) => {
+          <GalleryPasswordForm notice={error} onVerified={(value) => {
             setError("");
             setUploadToken(value);
           }} />
@@ -213,7 +211,7 @@ function UploadDialog({ league, close, published }: {
             {files.length > 0 && <ul className="gallery-file-list" aria-label="已选照片">
               {files.map((file, i) => <li key={i}>{file.name}</li>)}
             </ul>}
-            <p className="gallery-hint">一次最多 {maxBatch} 张，单张原图最多 8 MB。浏览照片需要验证管理员密码。</p>
+            <p className="gallery-hint">一次最多 {maxBatch} 张，单张原图最多 8 MB。照片和解读将公开显示在选定的相册中。</p>
             {error && <p className="gallery-error" role="alert">{error}</p>}
             <button className="gallery-primary" type="submit" disabled={!files.length || progress !== null}>
               <ImagePlus size={18} />{progress === null ? "上传到图库" : `正在上传 ${progress} / ${files.length}`}
@@ -248,13 +246,13 @@ function PhotoDialog({
   const token = adminToken() || badmintonToken();
   const total = photos.length;
   const canStep = total > 1;
-  const thumbnail = useGalleryImage(photo && thumbnailUrl(league, photo));
-  const original = useGalleryImage(photo && photoUrl(league, photo));
+  const thumbnail = photo && thumbnailUrl(league, photo);
+  const original = photo && photoUrl(league, photo);
   const curated = photo?.analysis;
   const meme = photo ? getGalleryMemeAnalysis({ ...photo, league }) : null;
   const provider = meme?.provider ?? "Gemini";
   const caption = photo?.caption;
-  const loadFailed = original === "" || imageState === "error";
+  const loadFailed = imageState === "error";
   const commentaryTitle = curated?.title || meme?.title || leagues[league].name;
 
   useEffect(() => {
@@ -422,7 +420,6 @@ function PhotoDialog({
 }
 
 function Album({ league, upload }: { league: GalleryLeague; upload: () => void }) {
-  const { read } = useGalleryAccess();
   const controller = useRef<AbortController | null>(null);
   const [page, setPage] = useState<GalleryPage | null>(null);
   const [error, setError] = useState("");
@@ -436,7 +433,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
     setLoading(true);
     try {
       const url = albumUrl(league) + (before ? `?before=${encodeURIComponent(before)}` : "");
-      const response = await read(url, current.signal);
+      const response = await readGallery(url, current.signal);
       const next = await response.json() as GalleryPage;
       if (!current.signal.aborted) setPage((old) => before && old
         ? { photos: [...old.photos, ...next.photos], next: next.next }
@@ -451,7 +448,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
     setSelectedIndex(null);
     void load();
     return () => controller.current?.abort();
-  }, [league, read]);
+  }, [league]);
   return (
     <section aria-label={`${leagues[league].name}图库`} aria-busy={loading}>
       {error && <div className="gallery-load-error" role="alert"><p>{error}</p>
@@ -478,7 +475,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
                 aria-label={`查看 ${cardTitle} 与梗图解读`}
                 onClick={() => setSelectedIndex(index)}
               >
-                <GalleryThumbnail url={thumbnailUrl(league, photo)} alt={`${leagues[league].name}照片：${cardTitle}`} />
+                <img src={thumbnailUrl(league, photo)} alt={`${leagues[league].name}照片：${cardTitle}`} loading="lazy" decoding="async" />
                 {curated && (
                   <span className="gallery-card-meme-pill">
                     {provider === "Gemini" ? <GeminiStarIcon size={12} /> : <Sparkles size={11} aria-hidden="true" />}
@@ -538,7 +535,6 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
 }
 
 export default function Gallery({ league, showVideos = false }: { league: GalleryLeague; showVideos?: boolean }) {
-  const { unlocked, unlock, lock } = useGalleryAccess();
   const [uploading, setUploading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState("");
@@ -556,14 +552,11 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
         <section className="gallery-hero">
           <div><span className="gallery-eyebrow"><Images size={15} /> GAIR / MATCHDAY GALLERY</span>
             <h1>联赛图库</h1>
-            {!showVideos && unlocked && <p>点选照片即可查看原图和解读。</p>}
+            {!showVideos && <p>点选照片即可查看原图和解读。</p>}
           </div>
-          {!showVideos && <div className="gallery-hero-actions">
-            {unlocked && <button className="gallery-primary" onClick={lock}>
-              <LockKeyhole size={17} />锁定图库
-            </button>}
-            <button className="gallery-secondary" onClick={upload}><ImagePlus size={17} /> 管理员上传</button>
-          </div>}
+          {!showVideos && <button className="gallery-primary" onClick={upload}>
+            <ImagePlus size={17} /> 管理员上传
+          </button>}
         </section>
         <nav className="gallery-albums" aria-label="选择联赛图库">
           {(Object.keys(leagues) as GalleryLeague[]).map((key) => <a key={key} href={`#gallery/${key}`}
@@ -577,20 +570,7 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
           </a>
         </nav>
         {notice && <p className="gallery-notice" role="status">{notice}</p>}
-        {showVideos ? <GalleryVideos /> : unlocked
-          ? <Album key={`${league}:${refresh}`} league={league} upload={upload} />
-          : <section className="gallery-locked">
-              <header>
-                <div>
-                  <h2>{leagues[league].name} · 赛场预览</h2>
-                  <p>输入 G超管理员密码，查看全部照片和梗图解读。</p>
-                </div>
-                <button type="button" className="gallery-primary" onClick={unlock}>
-                  <LockKeyhole size={16} />解锁图库
-                </button>
-              </header>
-              <GallerySamples league={league} />
-            </section>}
+        {showVideos ? <GalleryVideos /> : <Album key={`${league}:${refresh}`} league={league} upload={upload} />}
       </main>
       {uploading && !showVideos && <UploadDialog league={league} close={() => setUploading(false)} published={(target, count) => {
         setNotice(`已在${leagues[target].name}图库保存 ${count} 张照片。`);

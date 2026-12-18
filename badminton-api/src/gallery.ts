@@ -212,7 +212,7 @@ export async function handleGallery(
   administrator: () => Promise<boolean>,
 ): Promise<Response> {
   const url = new URL(request.url);
-  // Only separately reviewed crops may be public. Never fall back to an album thumbnail.
+  // The homepage uses dedicated crops rather than loading the full album.
   const sample = /^\/api\/gallery\/(football|badminton)\/samples\/([1-3])$/.exec(url.pathname);
   if (request.method === "GET" && sample) {
     const jpeg = await db.prepare("SELECT jpeg FROM gallery_public_samples WHERE league = ? AND slot = ?")
@@ -222,9 +222,6 @@ export async function handleGallery(
   const route = /^\/api\/gallery\/(football|badminton)(?:\/([0-9a-f]{64})(\/thumbnail)?)?$/.exec(url.pathname);
   if (!route) return error("图库不存在", 404);
   const [, league, id, thumbnail] = route;
-  if (request.method === "GET" && !(await administrator()))
-    return error("请先验证 G超管理员密码再查看照片", 401);
-
   if (request.method === "GET" && !id) {
     const before = url.searchParams.get("before");
     const cursor = before === null ? null : /^(\d{1,13})\.([0-9a-f]{64})$/.exec(before);

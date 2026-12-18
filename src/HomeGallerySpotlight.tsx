@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Images,
-  LockKeyhole,
   Maximize2,
   Shuffle,
   Sparkles,
@@ -17,7 +16,7 @@ import {
   buildRandomOrder,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
-import { albumUrl, GallerySamples, useGalleryAccess, useGalleryImage } from "./GalleryAccess";
+import { albumUrl, readGallery } from "./GalleryAccess";
 import "./home-gallery-spotlight.css";
 
 const AUTO_SWITCH_MS = 30_000;
@@ -76,7 +75,6 @@ function GeminiStarIcon({ size = 16 }: { size?: number }) {
 async function fetchLeaguePhotos(
   league: GalleryLeague,
   signal: AbortSignal,
-  read: ReturnType<typeof useGalleryAccess>["read"],
 ): Promise<HomeGalleryItem[]> {
   const items: HomeGalleryItem[] = [];
   let cursor: string | null = null;
@@ -84,7 +82,7 @@ async function fetchLeaguePhotos(
     const url =
       albumUrl(league) +
       (cursor ? `?before=${encodeURIComponent(cursor)}` : "");
-    const response = await read(url, signal);
+    const response = await readGallery(url, signal);
     const data = (await response.json()) as GalleryPage;
     if (!Array.isArray(data.photos)) break;
     for (const photo of data.photos) {
@@ -107,9 +105,9 @@ function SpotlightLightbox({
   const [imageState, setImageState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
-  const thumbnail = useGalleryImage(thumbnailUrl(item));
-  const original = useGalleryImage(photoUrl(item));
-  const loadFailed = original === "" || imageState === "error";
+  const thumbnail = thumbnailUrl(item);
+  const original = photoUrl(item);
+  const loadFailed = imageState === "error";
   const meta = LEAGUE_META[item.league];
   const meme = getGalleryMemeAnalysis(item);
 
@@ -201,31 +199,49 @@ function SpotlightLightbox({
 }
 
 export function HomeGallerySpotlight() {
-  const { unlocked, unlock } = useGalleryAccess();
-  if (unlocked) return <UnlockedSpotlight />;
+  const [showSpotlight, setShowSpotlight] = useState(false);
+  if (showSpotlight) return <Spotlight onBack={() => setShowSpotlight(false)} />;
   return (
     <section className="home-spotlight" aria-label="联赛图库">
       <header className="home-spotlight-head">
         <div>
           <h2>赛场预览</h2>
-          <p>输入 G超管理员密码，查看全部照片和梗图解读。</p>
+          <p>点击照片进入对应相册，查看原图和梗图解读。</p>
         </div>
         <div className="home-spotlight-controls">
-          <button type="button" className="home-spotlight-ctrl is-accent" onClick={unlock}>
-            <LockKeyhole size={14} /> 解锁图库
+          <button type="button" className="home-spotlight-ctrl is-accent" onClick={() => setShowSpotlight(true)}>
+            <Shuffle size={14} /> 随机看图
           </button>
           <a className="home-spotlight-all-link" href="#gallery/football">
             全部图库 <ArrowUpRight size={15} />
           </a>
         </div>
       </header>
-      <GallerySamples />
+      <div className="gallery-samples">
+        {homeSamples.map((sample) => <SampleLink key={`${sample.league}-${sample.slot}`} {...sample} />)}
+      </div>
     </section>
   );
 }
 
-function UnlockedSpotlight() {
-  const { read, lock } = useGalleryAccess();
+const homeSamples = [
+  { league: "football", slot: 1, alt: "桌足门前争球" },
+  { league: "badminton", slot: 1, alt: "羽毛球起跳击球" },
+  { league: "football", slot: 2, alt: "桌足双打配合控杆" },
+] as const;
+
+function SampleLink({ league, slot, alt }: { league: GalleryLeague; slot: number; alt: string }) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (unavailable) return null;
+  return (
+    <a href={`#gallery/${league}`} aria-label={`${alt}，进入${LEAGUE_META[league].name}相册`}>
+      <img src={`${albumUrl(league)}/samples/${slot}`} width={480} height={270}
+        alt={alt} decoding="async" onError={() => setUnavailable(true)} />
+    </a>
+  );
+}
+
+function Spotlight({ onBack }: { onBack: () => void }) {
   const [pool, setPool] = useState<HomeGalleryItem[]>([]);
   const [order, setOrder] = useState<number[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -239,8 +255,8 @@ function UnlockedSpotlight() {
     const loadAll = async () => {
       try {
         const [football, badminton] = await Promise.all([
-          fetchLeaguePhotos("football", controller.signal, read).catch(() => []),
-          fetchLeaguePhotos("badminton", controller.signal, read).catch(() => []),
+          fetchLeaguePhotos("football", controller.signal).catch(() => []),
+          fetchLeaguePhotos("badminton", controller.signal).catch(() => []),
         ]);
         if (controller.signal.aborted) return;
         const combined = [...football, ...badminton];
@@ -261,7 +277,7 @@ function UnlockedSpotlight() {
     };
     void loadAll();
     return () => controller.abort();
-  }, [read]);
+  }, []);
 
   const currentItem =
     status === "ready" && pool.length > 0 && order.length > 0
@@ -303,7 +319,7 @@ function UnlockedSpotlight() {
     }
   }, [status, pool.length, remainingMs, advanceRandom]);
 
-  const thumbnail = useGalleryImage(currentItem ? thumbnailUrl(currentItem) : undefined);
+  const thumbnail = currentItem ? thumbnailUrl(currentItem) : undefined;
 
   const remainingSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
   const progressPercent = Math.min(
@@ -330,8 +346,8 @@ function UnlockedSpotlight() {
           </p>
         </div>
         <div className="home-spotlight-controls">
-          <button className="home-spotlight-ctrl" onClick={lock}>
-            <LockKeyhole size={14} /> 锁定图库
+          <button type="button" className="home-spotlight-ctrl" onClick={onBack}>
+            <Images size={14} /> 返回预览
           </button>
           {status === "ready" && pool.length > 1 && (
             <button
@@ -398,13 +414,13 @@ function UnlockedSpotlight() {
                 aria-label={`当前展示：${meme.title}。点击切换到随机下一张`}
               >
                 <img
-                  src={thumbnail || undefined}
+                  src={thumbnail}
                   alt=""
                   aria-hidden="true"
                   className="home-spotlight-backdrop"
                 />
                 <img
-                  src={thumbnail || undefined}
+                  src={thumbnail}
                   alt={`${meta.name}：${meme.title}`}
                   className="home-spotlight-photo"
                   decoding="async"
