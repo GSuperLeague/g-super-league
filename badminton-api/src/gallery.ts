@@ -212,6 +212,13 @@ export async function handleGallery(
   administrator: () => Promise<boolean>,
 ): Promise<Response> {
   const url = new URL(request.url);
+  // Only separately reviewed crops may be public. Never fall back to an album thumbnail.
+  const sample = /^\/api\/gallery\/(football|badminton)\/samples\/([1-3])$/.exec(url.pathname);
+  if (request.method === "GET" && sample) {
+    const jpeg = await db.prepare("SELECT jpeg FROM gallery_public_samples WHERE league = ? AND slot = ?")
+      .bind(sample[1], Number(sample[2])).first<number[]>("jpeg");
+    return jpeg ? imageResponse(new Uint8Array(jpeg), "image/jpeg") : error("预览不存在", 404);
+  }
   const route = /^\/api\/gallery\/(football|badminton)(?:\/([0-9a-f]{64})(\/thumbnail)?)?$/.exec(url.pathname);
   if (!route) return error("图库不存在", 404);
   const [, league, id, thumbnail] = route;

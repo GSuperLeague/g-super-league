@@ -17,7 +17,7 @@ import {
   buildRandomOrder,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
-import { albumUrl, useGalleryAccess, useGalleryImage } from "./GalleryAccess";
+import { albumUrl, GallerySamples, useGalleryAccess, useGalleryImage } from "./GalleryAccess";
 import "./home-gallery-spotlight.css";
 
 const AUTO_SWITCH_MS = 30_000;
@@ -207,8 +207,8 @@ export function HomeGallerySpotlight() {
     <section className="home-spotlight" aria-label="联赛图库">
       <header className="home-spotlight-head">
         <div>
-          <h2>赛场名场面 · 随机盲盒</h2>
-          <p>输入 G超管理员密码，查看照片和梗图解读。</p>
+          <h2>赛场预览</h2>
+          <p>输入 G超管理员密码，查看全部照片和梗图解读。</p>
         </div>
         <div className="home-spotlight-controls">
           <button type="button" className="home-spotlight-ctrl is-accent" onClick={unlock}>
@@ -219,6 +219,7 @@ export function HomeGallerySpotlight() {
           </a>
         </div>
       </header>
+      <GallerySamples />
     </section>
   );
 }

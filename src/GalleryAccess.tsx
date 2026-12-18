@@ -9,6 +9,43 @@ import "./gallery.css";
 
 export const albumUrl = (league: GalleryLeague) => `${badmintonApiBase}/api/gallery/${league}`;
 
+const sampleSlots = {
+  football: [
+    { league: "football", slot: 1, alt: "桌足门前争球" },
+    { league: "football", slot: 2, alt: "桌足双打配合控杆" },
+    { league: "football", slot: 3, alt: "双球赛季的两颗足球" },
+  ],
+  badminton: [
+    { league: "badminton", slot: 1, alt: "羽毛球起跳击球" },
+    { league: "badminton", slot: 2, alt: "羽毛球挥拍特写" },
+    { league: "badminton", slot: 3, alt: "羽毛球网前步法" },
+  ],
+} as const;
+const homeSamples = [sampleSlots.football[0], sampleSlots.badminton[0], sampleSlots.football[1]];
+
+function GallerySample({ league, slot, alt }: { league: GalleryLeague; slot: number; alt: string }) {
+  const { unlock } = useGalleryAccess();
+  const [unavailable, setUnavailable] = useState(false);
+  if (unavailable) return null;
+  return (
+    <button type="button" onClick={unlock} aria-label={`${alt}，解锁查看完整图库`}>
+      <img src={`${albumUrl(league)}/samples/${slot}`} width={480} height={270}
+        alt={alt} decoding="async" onError={() => setUnavailable(true)} />
+    </button>
+  );
+}
+
+export function GallerySamples({ league }: { league?: GalleryLeague }) {
+  const samples = league ? sampleSlots[league] : homeSamples;
+  return (
+    <div className="gallery-samples">
+      {samples.map((sample) => (
+        <GallerySample key={`${sample.league}-${sample.slot}`} {...sample} />
+      ))}
+    </div>
+  );
+}
+
 type Access = {
   unlocked: boolean;
   unlock: () => void;

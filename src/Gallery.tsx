@@ -22,7 +22,7 @@ import {
 } from "../lib/gallery.ts";
 import { getGalleryMemeAnalysis } from "../lib/gallery-memes.ts";
 import {
-  albumUrl, GalleryPasswordForm, GalleryThumbnail, useGalleryAccess, useGalleryImage,
+  albumUrl, GalleryPasswordForm, GallerySamples, GalleryThumbnail, useGalleryAccess, useGalleryImage,
 } from "./GalleryAccess";
 import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
@@ -580,12 +580,16 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
         {showVideos ? <GalleryVideos /> : unlocked
           ? <Album key={`${league}:${refresh}`} league={league} upload={upload} />
           : <section className="gallery-locked">
-              <span className="gallery-empty-icon"><LockKeyhole size={25} aria-hidden="true" /></span>
-              <div>
-                <h2>{leagues[league].name}相册已锁定</h2>
-                <p>输入 G超管理员密码，查看照片和梗图解读。</p>
-              </div>
-              <button type="button" className="gallery-primary" onClick={unlock}>解锁图库</button>
+              <header>
+                <div>
+                  <h2>{leagues[league].name} · 赛场预览</h2>
+                  <p>输入 G超管理员密码，查看全部照片和梗图解读。</p>
+                </div>
+                <button type="button" className="gallery-primary" onClick={unlock}>
+                  <LockKeyhole size={16} />解锁图库
+                </button>
+              </header>
+              <GallerySamples league={league} />
             </section>}
       </main>
       {uploading && !showVideos && <UploadDialog league={league} close={() => setUploading(false)} published={(target, count) => {
