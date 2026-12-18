@@ -103,7 +103,6 @@ test("both galleries reject unauthenticated uploads before reading legacy or mul
   }
   assert.deepEqual(await counts(), before);
 });
-const galleryAuth = { headers: { Authorization: `Bearer ${key}` } };
 test("gallery uploads are bounded, idempotent, and separated by league", async () => {
   const db = await runtime.getD1Database("DB", "gb");
   const jpeg = await readFile("tests/fixtures/gallery.jpg");
@@ -120,31 +119,29 @@ test("gallery uploads are bounded, idempotent, and separated by league", async (
   assert.deepEqual(uploads.map((response) => response.status).sort(), [200, 201]);
   const photo = (await uploads[0].json()) as GalleryPhoto;
   assert.deepEqual(await uploads[1].json(), photo);
-  for (const league of ["football", "badminton"]) {
-    for (const suffix of ["", `/${photo.id}`, `/${photo.id}/thumbnail`]) {
-      for (const headers of [{}, { Authorization: "Bearer invalid" }]) {
-        const denied = await gallery(league + suffix, { headers });
-        assert.equal(denied.status, 401);
-        assert.match(denied.headers.get("Cache-Control") ?? "", /no-store/);
-      }
+  assert.equal((await gallery("football/previews")).status, 404);
+  assert.equal((await gallery(`badminton/${photo.id}`)).status, 404);
+  const badminton = await upload("badminton");
+  assert.equal(badminton.status, 201);
+  const uploaded = { football: photo, badminton: await badminton.json() as GalleryPhoto };
+  for (const [league, expected] of Object.entries(uploaded)) {
+    const path = `${league}/${photo.id}`;
+    assert.equal((await gallery(path, { method: "DELETE" })).status, 401);
+    const listing = (await (await gallery(league)).json()) as GalleryPage;
+    assert.deepEqual(listing.photos, [expected]);
+    for (const suffix of ["", "/thumbnail"]) {
+      const stored = await gallery(path + suffix);
+      assert.equal(stored.status, 200);
+      assert.equal(stored.headers.get("Content-Type"), "image/jpeg");
+      assert.deepEqual(Buffer.from(await stored.arrayBuffer()), jpeg);
     }
   }
-  const football = (await (await gallery("football", galleryAuth)).json()) as GalleryPage;
-  assert.deepEqual(football.photos, [photo]);
-  assert.equal((await gallery("football/previews")).status, 404);
-  assert.equal((await gallery(`badminton/${photo.id}`, galleryAuth)).status, 404);
-  assert.equal((await upload("badminton")).status, 201);
-  const stored = await gallery(`football/${photo.id}`, galleryAuth);
-  assert.equal(stored.headers.get("Content-Type"), "image/jpeg");
-  assert.deepEqual(Buffer.from(await stored.arrayBuffer()), jpeg);
-
-  assert.equal((await gallery(`football/${photo.id}`, { method: "DELETE" })).status, 401);
   const removed = await gallery(`football/${photo.id}`, {
     method: "DELETE", headers: { Authorization: `Bearer ${key}` },
   });
   assert.equal(removed.status, 204);
-  assert.equal((await gallery(`football/${photo.id}`, galleryAuth)).status, 404);
-  assert.equal((await gallery(`badminton/${photo.id}`, galleryAuth)).status, 200);
+  assert.equal((await gallery(`football/${photo.id}`)).status, 404);
+  assert.equal((await gallery(`badminton/${photo.id}`)).status, 200);
   assert.deepEqual(await db.prepare("SELECT data,revision FROM badminton_league WHERE id='main'").first(), snapshot);
   assert.equal(await db.prepare("SELECT revision FROM league WHERE id='main'").first("revision"), 713);
 });
@@ -180,18 +177,16 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
   assert.equal((await runtime.dispatchFetch(`${album}/samples/${photo.id}`)).status, 404);
   assert.equal((await runtime.dispatchFetch(`${album}/samples/4`)).status, 404);
   assert.equal((await runtime.dispatchFetch(previewUrl.replace("/football/", "/badminton/"))).status, 404);
-  assert.equal((await runtime.dispatchFetch(`${album}/${photo.id}`)).status, 401);
-  assert.equal((await runtime.dispatchFetch(`${album}/${photo.id}/thumbnail`)).status, 401);
   const analysis = { title: "测试标题", tags: ["测试"], punchline: "一", analysis: "二", verdict: "三" };
   await db.prepare("UPDATE gallery_photo_details SET caption=?,analysis=? WHERE league='football' AND id=?")
-    .bind("私密标题", JSON.stringify(analysis), photo.id).run();
+    .bind("赛场照片", JSON.stringify(analysis), photo.id).run();
   assert.equal((await runtime.dispatchFetch(`${album}/previews`)).status, 404);
-  const listing = await runtime.dispatchFetch(album, galleryAuth);
-  assert.deepEqual(await listing.json(), { photos: [{ ...photo, caption: "私密标题", analysis }], next: null });
-  const small = await runtime.dispatchFetch(`${album}/${photo.id}/thumbnail`, galleryAuth);
+  const listing = await runtime.dispatchFetch(album);
+  assert.deepEqual(await listing.json(), { photos: [{ ...photo, caption: "赛场照片", analysis }], next: null });
+  const small = await runtime.dispatchFetch(`${album}/${photo.id}/thumbnail`);
   assert.equal(small.headers.get("Content-Type"), "image/jpeg");
   assert.deepEqual(Buffer.from(await small.arrayBuffer()), thumbnail);
-  const full = await runtime.dispatchFetch(`${album}/${photo.id}`, galleryAuth);
+  const full = await runtime.dispatchFetch(`${album}/${photo.id}`);
   for (const response of [listing, small, full]) {
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   }
