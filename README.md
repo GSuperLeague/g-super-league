@@ -34,11 +34,11 @@ GitHub Pages构建使用`VITE_BADMINTON_API_BASE_URL`（有默认GB服务地址�
 
 ### 联赛图库
 
-`#gallery/football` 与 `#gallery/badminton` 分别展示 G超和 GB 的照片。两个相册和首页默认只展示 8×6 色块预览。点击「解锁图库」输入 G超管理员密码后，可查看照片、标题和解读。浏览凭据只在当前页面内存中使用。点击「锁定图库」、刷新或离开首页和图库后需重新验证。
+`#gallery/football` 与 `#gallery/badminton` 分别展示 G超和 GB 的照片。两个相册和首页在解锁前只展示提示和解锁入口。点击「解锁图库」输入 G超管理员密码后，可查看照片、标题和解读。浏览凭据只在当前页面内存中使用。点击「锁定图库」、刷新或离开首页和图库后需重新验证。
 
-图库 API 仅公开 `GET /api/gallery/{league}/previews`。照片列表、缩略图和原图的每次请求都需要管理员 Bearer。列表加载缩略图，点开照片才加载大图。每次打开「管理员上传」需单独验证密码，一次最多上传六张 JPG、PNG 或 WebP 照片，单张原图最多 8 MB。G超双打或 GB 的管理员登录后可以在大图中删除照片。
+照片列表、缩略图和原图的每次请求都需要管理员 Bearer。列表加载缩略图，点开照片才加载大图。每次打开「管理员上传」需单独验证密码，一次最多上传六张 JPG、PNG 或 WebP 照片，单张原图最多 8 MB。G超双打或 GB 的管理员登录后可以在大图中删除照片。
 
-部署前按顺序应用 `badminton-api/migrations/` 下的 `0002_gallery.sql`、`0003_gallery_photo_variants.sql`、`0004_gallery_privacy.sql`，再部署 GB Worker 和 GitHub Pages。本地 `scripts/gb-preview.mjs` 自动应用图库迁移。照片标题和解读保存在 D1 的 `gallery_photo_details` 表，按 `league` 和 `id` 关联。新增解读时将 `GalleryMemeAnalysis` 格式的 JSON 写入 `analysis` 字段，列表短标题用 `caption`。旧客户端上传的照片缺少色块时显示占位马赛克。
+部署前按顺序应用 `badminton-api/migrations/` 下的 `0002_gallery.sql`、`0003_gallery_photo_variants.sql`、`0004_gallery_privacy.sql`，再部署 GB Worker 和 GitHub Pages。本地 `scripts/gb-preview.mjs` 自动应用图库迁移。照片标题和解读保存在 D1 的 `gallery_photo_details` 表，按 `league` 和 `id` 关联。新增解读时将 `GalleryMemeAnalysis` 格式的 JSON 写入 `analysis` 字段，列表短标题用 `caption`。
 
 以下为桌足联赛原有功能与部署说明。
 

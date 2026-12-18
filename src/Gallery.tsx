@@ -16,15 +16,13 @@ import {
   GALLERY_ORIGINAL_MAX_BYTES,
   GALLERY_THUMB_MAX_BYTES,
   GALLERY_THUMB_MAX_DIMENSION,
-  MOSAIC_COLUMNS,
-  MOSAIC_ROWS,
   type GalleryLeague,
   type GalleryPage,
   type GalleryPhoto,
 } from "../lib/gallery.ts";
 import { getGalleryMemeAnalysis } from "../lib/gallery-memes.ts";
 import {
-  albumUrl, GalleryPasswordForm, GalleryPreviews, GalleryThumbnail, useGalleryAccess, useGalleryImage,
+  albumUrl, GalleryPasswordForm, GalleryThumbnail, useGalleryAccess, useGalleryImage,
 } from "./GalleryAccess";
 import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
@@ -87,22 +85,6 @@ async function request(url: string, init: RequestInit = {}) {
   return response;
 }
 
-function makeMosaic(thumbnail: HTMLCanvasElement) {
-  const canvas = document.createElement("canvas");
-  canvas.width = MOSAIC_COLUMNS;
-  canvas.height = MOSAIC_ROWS;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("无法生成马赛克预览");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(thumbnail, 0, 0, canvas.width, canvas.height);
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  let mosaic = "";
-  for (let i = 0; i < pixels.length; i += 4) {
-    for (let channel = 0; channel < 3; channel++) mosaic += (pixels[i + channel] >> 4).toString(16);
-  }
-  return mosaic;
-}
-
 async function makeThumbnail(file: File) {
   if (file.size > GALLERY_ORIGINAL_MAX_BYTES) throw new Error("原图超过 8 MB，请换一张试试");
   const url = URL.createObjectURL(file);
@@ -124,7 +106,7 @@ async function makeThumbnail(file: File) {
     for (const quality of [0.88, 0.76, 0.64, 0.52, 0.4, 0.3]) {
       const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
       if (jpeg?.type === "image/jpeg" && jpeg.size <= GALLERY_THUMB_MAX_BYTES)
-        return { jpeg, mosaic: makeMosaic(canvas) };
+        return jpeg;
     }
     throw new Error("缩略图生成失败，请换一张试试");
   } finally {
@@ -161,9 +143,7 @@ function UploadDialog({ league, close, published }: {
       setProgress(i + 1);
       try {
         const body = new FormData();
-        const { jpeg, mosaic } = await makeThumbnail(files[i]);
-        body.set("mosaic", mosaic);
-        body.set("thumbnail", jpeg, "thumbnail.jpg");
+        body.set("thumbnail", await makeThumbnail(files[i]), "thumbnail.jpg");
         body.set("original", files[i]);
         const response = await request(albumUrl(target), {
           method: "POST", body, signal: controller.signal,
@@ -576,12 +556,12 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
         <section className="gallery-hero">
           <div><span className="gallery-eyebrow"><Images size={15} /> GAIR / MATCHDAY GALLERY</span>
             <h1>联赛图库</h1>
-            {!showVideos && <p>{unlocked ? "点选照片即可查看原图和解读。" : "输入 G超管理员密码，查看照片和梗图解读。"}</p>}
+            {!showVideos && unlocked && <p>点选照片即可查看原图和解读。</p>}
           </div>
           {!showVideos && <div className="gallery-hero-actions">
-            <button className="gallery-primary" onClick={unlocked ? lock : unlock}>
-              <LockKeyhole size={17} />{unlocked ? "锁定图库" : "解锁图库"}
-            </button>
+            {unlocked && <button className="gallery-primary" onClick={lock}>
+              <LockKeyhole size={17} />锁定图库
+            </button>}
             <button className="gallery-secondary" onClick={upload}><ImagePlus size={17} /> 管理员上传</button>
           </div>}
         </section>
@@ -599,7 +579,14 @@ export default function Gallery({ league, showVideos = false }: { league: Galler
         {notice && <p className="gallery-notice" role="status">{notice}</p>}
         {showVideos ? <GalleryVideos /> : unlocked
           ? <Album key={`${league}:${refresh}`} league={league} upload={upload} />
-          : <GalleryPreviews key={`${league}:${refresh}`} league={league} />}
+          : <section className="gallery-locked">
+              <span className="gallery-empty-icon"><LockKeyhole size={25} aria-hidden="true" /></span>
+              <div>
+                <h2>{leagues[league].name}相册已锁定</h2>
+                <p>输入 G超管理员密码，查看照片和梗图解读。</p>
+              </div>
+              <button type="button" className="gallery-primary" onClick={unlock}>解锁图库</button>
+            </section>}
       </main>
       {uploading && !showVideos && <UploadDialog league={league} close={() => setUploading(false)} published={(target, count) => {
         setNotice(`已在${leagues[target].name}图库保存 ${count} 张照片。`);

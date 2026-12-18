@@ -131,7 +131,7 @@ test("gallery uploads are bounded, idempotent, and separated by league", async (
   }
   const football = (await (await gallery("football", galleryAuth)).json()) as GalleryPage;
   assert.deepEqual(football.photos, [photo]);
-  assert.deepEqual(await (await gallery("football/previews")).json(), { mosaics: [null] });
+  assert.equal((await gallery("football/previews")).status, 404);
   assert.equal((await gallery(`badminton/${photo.id}`, galleryAuth)).status, 404);
   assert.equal((await upload("badminton")).status, 201);
   const stored = await gallery(`football/${photo.id}`, galleryAuth);
@@ -153,8 +153,6 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
   const thumbnail = await readFile("tests/fixtures/gallery.jpg");
   const original = await readFile("src/assets/gb-league-logo.png");
   const body = new FormData();
-  const mosaic = "7ab".repeat(48);
-  body.set("mosaic", mosaic);
   body.set("thumbnail", new Blob([thumbnail], { type: "image/jpeg" }), "thumb.jpg");
   body.set("original", new Blob([original], { type: "image/png" }), "original.png");
   const album = "https://league.example/api/gallery/football";
@@ -172,7 +170,7 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
   const analysis = { title: "测试标题", tags: ["测试"], punchline: "一", analysis: "二", verdict: "三" };
   await db.prepare("UPDATE gallery_photo_details SET caption=?,analysis=? WHERE league='football' AND id=?")
     .bind("私密标题", JSON.stringify(analysis), photo.id).run();
-  assert.deepEqual(await (await runtime.dispatchFetch(`${album}/previews`)).json(), { mosaics: [mosaic] });
+  assert.equal((await runtime.dispatchFetch(`${album}/previews`)).status, 404);
   const listing = await runtime.dispatchFetch(album, galleryAuth);
   assert.deepEqual(await listing.json(), { photos: [{ ...photo, caption: "私密标题", analysis }], next: null });
   const small = await runtime.dispatchFetch(`${album}/${photo.id}/thumbnail`, galleryAuth);
@@ -188,7 +186,7 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
     method: "DELETE", headers: { Authorization: `Bearer ${key}` },
   })).status, 204);
   assert.equal(await db.prepare("SELECT COUNT(*) AS parts FROM gallery_original_parts WHERE id = ?").bind(photo.id).first("parts"), 0);
-  assert.deepEqual(await (await runtime.dispatchFetch(`${album}/previews`)).json(), { mosaics: [] });
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM gallery_photo_details WHERE id = ?").bind(photo.id).first("n"), 0);
 });
 const post = (
   type: string,
