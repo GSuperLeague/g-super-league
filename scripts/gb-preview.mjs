@@ -96,7 +96,7 @@ await gbDb
     "CREATE TABLE badminton_league (id TEXT PRIMARY KEY,data TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0)",
   )
   .run();
-for (const migration of ["0002_gallery.sql", "0003_gallery_photo_variants.sql", "0004_gallery_privacy.sql"]) {
+for (const migration of ["0002_gallery.sql", "0003_gallery_photo_variants.sql", "0004_gallery_privacy.sql", "0005_gallery_samples.sql"]) {
   const sql = await readFile(`badminton-api/migrations/${migration}`, "utf8");
   await gbDb.batch(sql.split(";").map((statement) => statement.trim()).filter(Boolean).map((statement) => gbDb.prepare(statement)));
 }

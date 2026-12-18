@@ -55,7 +55,7 @@ before(async () => {
     .prepare("INSERT INTO league VALUES (?,?,?)")
     .bind("main", '{"preserve":"football-data"}', 713)
     .run();
-  for (const migration of ["0002_gallery.sql", "0003_gallery_photo_variants.sql", "0004_gallery_privacy.sql"]) {
+  for (const migration of ["0002_gallery.sql", "0003_gallery_photo_variants.sql", "0004_gallery_privacy.sql", "0005_gallery_samples.sql"]) {
     const sql = await readFile(`badminton-api/migrations/${migration}`, "utf8");
     await db.batch(sql.split(";").map((statement) => statement.trim()).filter(Boolean).map((statement) => db.prepare(statement)));
   }
@@ -167,6 +167,21 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
   assert.equal(saved.status, 201, await saved.clone().text());
   const photo = (await saved.json()) as GalleryPhoto;
   assert.equal((await upload()).status, 200);
+  const previewUrl = `${album}/samples/1`;
+  assert.equal((await runtime.dispatchFetch(previewUrl)).status, 404);
+  const sample = Uint8Array.from(await readFile("src/assets/g-super-season-3-animation-poster.jpg"));
+  await db.prepare("INSERT INTO gallery_public_samples (league, slot, photo_id, jpeg) VALUES ('football', 1, ?, ?)")
+    .bind(photo.id, sample.buffer).run();
+  const preview = await runtime.dispatchFetch(previewUrl);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get("Content-Type"), "image/jpeg");
+  assert.equal(preview.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual(new Uint8Array(await preview.arrayBuffer()), sample);
+  assert.equal((await runtime.dispatchFetch(`${album}/samples/${photo.id}`)).status, 404);
+  assert.equal((await runtime.dispatchFetch(`${album}/samples/4`)).status, 404);
+  assert.equal((await runtime.dispatchFetch(previewUrl.replace("/football/", "/badminton/"))).status, 404);
+  assert.equal((await runtime.dispatchFetch(`${album}/${photo.id}`)).status, 401);
+  assert.equal((await runtime.dispatchFetch(`${album}/${photo.id}/thumbnail`)).status, 401);
   const analysis = { title: "测试标题", tags: ["测试"], punchline: "一", analysis: "二", verdict: "三" };
   await db.prepare("UPDATE gallery_photo_details SET caption=?,analysis=? WHERE league='football' AND id=?")
     .bind("私密标题", JSON.stringify(analysis), photo.id).run();
@@ -187,6 +202,7 @@ test("gallery serves a small thumbnail and reconstructs the exact original on de
   })).status, 204);
   assert.equal(await db.prepare("SELECT COUNT(*) AS parts FROM gallery_original_parts WHERE id = ?").bind(photo.id).first("parts"), 0);
   assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM gallery_photo_details WHERE id = ?").bind(photo.id).first("n"), 0);
+  assert.equal((await runtime.dispatchFetch(previewUrl)).status, 404);
 });
 const post = (
   type: string,
