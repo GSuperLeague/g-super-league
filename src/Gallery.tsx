@@ -20,7 +20,10 @@ import {
   type GalleryPage,
   type GalleryPhoto,
 } from "../lib/gallery.ts";
-import { getGalleryMemeAnalysis } from "../lib/gallery-memes.ts";
+import {
+  getCuratedGalleryMemeAnalysis,
+  getGalleryMemeAnalysis,
+} from "../lib/gallery-memes.ts";
 import { albumUrl, GalleryPasswordForm, readGallery } from "./GalleryAccess";
 import { GalleryVideos } from "./GalleryVideos";
 import { adminToken } from "./api";
@@ -248,7 +251,7 @@ function PhotoDialog({
   const canStep = total > 1;
   const thumbnail = photo && thumbnailUrl(league, photo);
   const original = photo && photoUrl(league, photo);
-  const curated = photo?.analysis;
+  const curated = photo ? getCuratedGalleryMemeAnalysis(photo) : undefined;
   const meme = photo ? getGalleryMemeAnalysis({ ...photo, league }) : null;
   const provider = meme?.provider ?? "Gemini";
   const caption = photo?.caption;
@@ -463,7 +466,7 @@ function Album({ league, upload }: { league: GalleryLeague; upload: () => void }
       </div>}
       {page && page.photos.length > 0 && <div className="gallery-grid">
         {page.photos.map((photo, index) => {
-          const curated = photo.analysis;
+          const curated = getCuratedGalleryMemeAnalysis(photo);
           const meme = getGalleryMemeAnalysis({ ...photo, league });
           const cardTitle = meme.title;
           const provider = meme.provider ?? "Gemini";

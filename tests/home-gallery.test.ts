@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { shuffleAndSampleGallery, type HomeGalleryItem } from "../lib/gallery.ts";
 import {
   buildRandomOrder,
+  FALLBACK_CURATED_ANALYSES,
+  getCuratedGalleryMemeAnalysis,
   getGalleryMemeAnalysis,
 } from "../lib/gallery-memes.ts";
 
@@ -65,4 +67,23 @@ test("authenticated commentary and caption take priority over generic league tex
     league: "badminton",
   });
   assert.ok(unknownBadminton.title.includes("GB"));
+
+  const fallbackEntries = Object.entries(FALLBACK_CURATED_ANALYSES);
+  assert.equal(fallbackEntries.length, 4);
+  for (const [id, entry] of fallbackEntries) {
+    assert.match(id, /^[0-9a-f]{64}$/);
+    assert.ok(entry.title.length > 0);
+    assert.ok(entry.tags.length >= 2);
+    assert.ok(entry.punchline.length > 10);
+    assert.ok(entry.analysis.length > 10);
+    assert.ok(entry.verdict.length > 5);
+    assert.deepEqual(
+      getCuratedGalleryMemeAnalysis({ id, analysis: undefined }),
+      entry,
+    );
+    assert.deepEqual(
+      getGalleryMemeAnalysis({ id, createdAt: Date.now(), league: "football", analysis }),
+      analysis,
+    );
+  }
 });
