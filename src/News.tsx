@@ -30,7 +30,7 @@ import { rankTier } from "../lib/rating.ts";
 import leagueLogo from "./assets/g-super-league-logo-640.png";
 import { footballFirstWinArticle } from "../lib/rule-announcements.ts";
 import { CURRENT_SEASON, FIRST_WIN_POLICY, SEASONS } from "../lib/seasons.ts";
-import { footballSeasonPromos, footballSeasonLabel } from "../lib/season-promos.ts";
+import { footballSeasonPromos, footballSeasonLabel, type FootballNews } from "../lib/season-promos.ts";
 import { SeasonTrailers } from "./SeasonTrailers";
 import "./news.css";
 
@@ -47,8 +47,8 @@ const dateInput = (time: string) =>
     .slice(0, 16)
     .replace(" ", "T");
 type NewsAction = { type: string; id: string; data?: unknown };
-const newsSeasonLabel = (article: NewsArticle) =>
-  footballSeasonLabel(article.season);
+const newsSeasonLabel = (article: FootballNews) =>
+  article.season === "s4" ? "第四赛季 · 预告" : footballSeasonLabel(article.season);
 
 export function News({
   league,
@@ -79,7 +79,7 @@ export function News({
     [league, report],
   );
   const articles = useMemo(() => {
-    const result = new Map<string, NewsArticle>();
+    const result = new Map<string, FootballNews>();
     if (!("mode" in league)) result.set(seasonThreeArticle.id, seasonThreeArticle);
     for (const entry of reports) result.set(entry.article.id, entry.article);
     for (const promo of footballSeasonPromos) result.set(promo.article.id, promo.article);
@@ -261,7 +261,7 @@ export function News({
               <ArrowLeft size={16} />
               全部新闻
             </button>
-            {admin && (
+            {admin && article.season !== "s4" && (
               <div className="news-actions">
                 <button
                   className="icon-btn"
@@ -654,6 +654,7 @@ export function News({
               onChange={(event) => setSeason(event.target.value)}
             >
               <option value="all">全部赛季</option>
+              <option value="s4">第四赛季预告</option>
               {SEASONS.map((s) => (
                 <option value={s.id} key={s.id}>
                   {s.name}
