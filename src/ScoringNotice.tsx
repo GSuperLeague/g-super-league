@@ -1,7 +1,7 @@
-import { Award, LockKeyhole, Zap } from "lucide-react";
+import { Award, LockKeyhole, Newspaper, Zap } from "lucide-react";
 import { spinTrialActive } from "../lib/seasons.ts";
 import type { FirstWinPolicy, SeasonId } from "../lib/seasons.ts";
-import { FOOTBALL_SPIN_TRIAL_PERIOD, FOOTBALL_THIRD_PERIOD } from "../lib/season-promos.ts";
+import { FOOTBALL_SPIN_TRIAL_PERIOD, SEASON_THREE_NEWS_URL } from "../lib/season-promos.ts";
 import "./scoring-policy.css";
 export function ScoringNotice({
   season,
@@ -37,10 +37,10 @@ export function ScoringNotice({
     <>
       {season === "s3" && !singles && (
         <div className="scoring-policy-notice spin-trial" role="note">
-          <Zap size={16} aria-hidden="true" />
+          <Newspaper size={16} aria-hidden="true" />
           <span>
-            <b>双球赛季进行中</b>
-            {" · "}赛期 {FOOTBALL_THIRD_PERIOD}，场上同时会有两个球；起始分继承自第二赛季终榜的 33%。
+            <b>双球赛季已收官</b>
+            {" · "}35 场比赛，366 粒进球。<a href={SEASON_THREE_NEWS_URL}>阅读收官特刊</a>
           </span>
         </div>
       )}

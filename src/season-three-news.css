@@ -1,0 +1,164 @@
+.s3-report {
+  --pitch: #103d31;
+  --ink: #183e32;
+  --muted: #566d63;
+  --line: #d4dfd6;
+  --lime: #caf679;
+  width: min(100%, 1090px);
+  margin: 0 auto 44px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.s3-report :is(h1, h2, h3, p, dl, dd, ol) { margin: 0; }
+.s3-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  background: var(--pitch);
+  color: white;
+}
+.s3-cover img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -2;
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 28% center;
+}
+.s3-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(95deg, #103d31 0%, #103d31 49%, #103d31bd 57%, #103d3115 85%);
+}
+.s3-cover-copy { padding: clamp(26px, 4vw, 56px); }
+.s3-dateline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 20px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--lime);
+}
+.s3-dateline time { color: #dbe9e1; font-size: 12px; font-weight: 450; }
+.s3-report h1 {
+  margin: 26px 0 18px;
+  font-size: clamp(29px, 3.1vw, 47px);
+  font-weight: 850;
+  letter-spacing: -.035em;
+  line-height: 1.27;
+  color: white;
+}
+.s3-report h1 span { display: block; }
+.s3-report h1 span:first-child { color: var(--lime); }
+.s3-cover p { max-width: 53%; font-size: 15px; line-height: 1.85; color: #f1f7ef; }
+.s3-figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 22px 0;
+  border: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+  background: #fff;
+}
+.s3-figures > div { padding-left: clamp(22px, 4vw, 55px); }
+.s3-figures > div + div { border-left: 1px solid var(--line); }
+.s3-figures dt { color: var(--muted); font-size: 13px; }
+.s3-figures dd { font: 750 clamp(30px, 3.2vw, 46px)/1.25 "Barlow Condensed", sans-serif; }
+.s3-figures small { font: 500 13px sans-serif; margin-left: 7px; }
+.s3-stories, .s3-standings, .s3-honors, .s3-report footer { max-width: 870px; margin: auto; }
+.s3-story, .s3-standings, .s3-honors { padding: 36px 0; border-bottom: 1px solid var(--line); }
+.s3-report h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: clamp(21px, 2.2vw, 29px);
+  color: var(--ink);
+  line-height: 1.42;
+  letter-spacing: -.025em;
+}
+.s3-story p { color: #314c41; font-size: 16px; line-height: 2; margin-top: 14px; }
+.s3-replays {
+  margin-top: 22px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 12px;
+  padding: 0 22px;
+}
+.s3-game + .s3-game { border-top: 1px solid var(--line); }
+.s3-result {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.55fr auto 1.55fr 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  font-size: 14px;
+}
+.s3-result > span { font-size: 12px; color: var(--muted); }
+.s3-result strong:first-of-type { text-align: right; }
+.s3-result b { font: 750 26px/1.2 "Barlow Condensed", sans-serif; color: var(--pitch); }
+.s3-result .text-btn { justify-self: end; font-size: 12px; color: #25654b; white-space: nowrap; }
+.s3-game ol { list-style: none; display: flex; justify-content: center; padding: 0 0 17px; }
+.s3-game li { color: var(--muted); font-size: 14px; font-weight: 600; }
+.s3-game li + li::before { content: "→"; color: #8aa598; margin: 0 clamp(6px, 1.5vw, 20px); }
+.s3-game li:last-child { color: var(--pitch); font-weight: 800; }
+.s3-standings p, .s3-report footer p { font-size: 13px; color: var(--muted); line-height: 1.85; margin: 8px 0; }
+.s3-table-wrap { margin-top: 19px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.s3-report table { width: 100%; border-collapse: collapse; background: #fff; }
+.s3-report :is(td, th) { padding: 13px 16px; font-size: 14px; text-align: right; white-space: nowrap; }
+.s3-report th:first-child { text-align: left; }
+.s3-report thead th { font-weight: 550; font-size: 12px; background: var(--pitch); color: white; }
+.s3-report tbody tr + tr { border-top: 1px solid #e4ebe5; }
+.s3-report tbody tr:first-child { background: #eaf7d4; }
+.s3-report tbody td:first-of-type { font-weight: 800; }
+.s3-report th > span { display: inline-block; width: 25px; color: #698576; font-size: 12px; }
+.s3-honor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px 36px; margin-top: 26px; }
+.s3-honor-grid > div { border-left: 3px solid #96be64; padding-left: 16px; }
+.s3-honor-grid span { color: #4b7247; font-size: 12px; font-weight: 650; }
+.s3-honor-grid h3 { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 6px 0; font-size: 19px; }
+.s3-honor-grid h3 b { color: #246149; }
+.s3-honor-grid p { font-size: 14px; line-height: 1.85; color: #3f5d50; }
+.s3-report footer { padding-top: 14px; }
+.season-trailers-heading a, .scoring-policy-notice a {
+  margin-left: .5em;
+  color: #285c3e;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 1060px) {
+  .s3-cover p { max-width: 64%; }
+  .s3-cover::after { background: linear-gradient(90deg, #103d31 50%, #103d31c9 65%, #103d3122); }
+  .s3-result { gap: 8px; font-size: 13px; }
+  .s3-report :is(td, th) { padding: 11px 10px; }
+}
+@media (max-width: 760px) {
+  .s3-cover img { width: 100%; height: 100%; object-position: center; }
+  .s3-cover::after { background: linear-gradient(0deg, #0d3029fa, #0d3029e8 62%, #0d302988); }
+  .s3-cover-copy { padding: 26px 18px; }
+  .s3-cover p { max-width: none; font-size: 14px; }
+  .s3-dateline { font-size: 12px; }
+  .s3-report h1 { font-size: clamp(21px, 6.3vw, 34px); margin: 20px 0 12px; line-height: 1.45; }
+  .s3-figures { padding: 16px 0; }
+  .s3-figures > div { text-align: center; padding: 0; }
+  .s3-figures dt { font-size: 11px; }
+  .s3-figures dd { font-size: 25px; }
+  .s3-figures small { font-size: 11px; margin-left: 3px; }
+  .s3-story, .s3-standings, .s3-honors { padding: 25px 0; }
+  .s3-story p { font-size: 15px; line-height: 1.9; }
+  .s3-replays { padding: 0 12px; }
+  .s3-result { grid-template-columns: 1fr auto 1fr; gap: 8px 6px; padding: 12px 0; }
+  .s3-result > span { grid-column: 1 / 3; grid-row: 1; }
+  .s3-result .text-btn { grid-column: 3; grid-row: 1; }
+  .s3-result > strong { font-size: clamp(11px, 3.4vw, 14px); }
+  .s3-result b { font-size: 22px; }
+  .s3-game li { font-size: 12px; }
+  .s3-honor-grid { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 520px) {
+  .s3-report :is(td, th) { padding: 10px 5px; font-size: 12px; }
+  .s3-report th > span { width: 17px; }
+}
