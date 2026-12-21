@@ -23,7 +23,9 @@ import type { NewsArticle } from "../lib/news.ts";
 import { betaReport } from "../lib/season-news.ts";
 import { seasonOneReport } from "../lib/season-one-news.ts";
 import { seasonTwoReport } from "../lib/season-two-news.ts";
+import { seasonThreeArticle } from "../lib/season-three-news.ts";
 import { SeasonTwoNewsView } from "./SeasonTwoNews";
+import { SeasonThreeNews } from "./SeasonThreeNews";
 import { rankTier } from "../lib/rating.ts";
 import leagueLogo from "./assets/g-super-league-logo-640.png";
 import { footballFirstWinArticle } from "../lib/rule-announcements.ts";
@@ -54,12 +56,16 @@ export function News({
   busy,
   onSave,
   onMatch,
+  articleId,
+  onSelectArticle,
 }: {
   league: League | SinglesLeague;
   admin: boolean;
   busy: boolean;
   onSave: (action: NewsAction) => Promise<boolean>;
   onMatch?: (id: string) => void;
+  articleId?: string;
+  onSelectArticle?: (id: string) => void;
 }) {
   const report = useMemo(
     () => ("mode" in league ? null : betaReport(league)),
@@ -74,6 +80,7 @@ export function News({
   );
   const articles = useMemo(() => {
     const result = new Map<string, NewsArticle>();
+    if (!("mode" in league)) result.set(seasonThreeArticle.id, seasonThreeArticle);
     for (const entry of reports) result.set(entry.article.id, entry.article);
     for (const promo of footballSeasonPromos) result.set(promo.article.id, promo.article);
     if (league.firstWinPolicy?.version === FIRST_WIN_POLICY.version)
@@ -84,8 +91,10 @@ export function News({
         Date.parse(b.publishedAt) - Date.parse(a.publishedAt) ||
         a.id.localeCompare(b.id),
     );
-  }, [league.news, league.firstWinPolicy, reports]);
-  const [selected, setSelected] = useState("");
+  }, [league, reports]);
+  const [localArticle, setLocalArticle] = useState("");
+  const selected = articleId ?? localArticle;
+  const setSelected = onSelectArticle ?? setLocalArticle;
   const [query, setQuery] = useState("");
   const [season, setSeason] = useState("all");
   const [editing, setEditing] = useState<NewsArticle | null>(null);
@@ -118,9 +127,10 @@ export function News({
   const saved = Boolean(
     article && league.news?.some((a) => a.id === article.id),
   );
+  const thirdFinal = article?.id === seasonThreeArticle.id && !("mode" in league);
   const restoreLabel = !article
     ? ""
-    : reports.some((entry) => entry.article.id === article.id)
+    : thirdFinal || reports.some((entry) => entry.article.id === article.id)
       ? "恢复默认定榜稿"
       : league.firstWinPolicy?.version === FIRST_WIN_POLICY.version &&
           article.id === footballFirstWinArticle.id
@@ -289,7 +299,9 @@ export function News({
               </div>
             )}
           </div>
-          {structured?.article.id === seasonTwoReport.article.id && !("mode" in league) ? (
+          {thirdFinal && !saved ? (
+            <SeasonThreeNews onMatch={onMatch} />
+          ) : structured?.article.id === seasonTwoReport.article.id && !("mode" in league) ? (
             <SeasonTwoNewsView
               report={seasonTwoReport}
               league={league}

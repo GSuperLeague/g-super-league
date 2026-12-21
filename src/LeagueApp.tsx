@@ -99,6 +99,6 @@ export default function LeagueApp() {
   return mode === "singles" ? (
     <Singles route={parts.slice(1)} modeSwitch={switcher} />
   ) : (
-    <Doubles modeSwitch={switcher} routePage={parts[1]} />
+    <Doubles modeSwitch={switcher} routePage={parts[1]} articleId={parts[1] === "news" ? parts[2] : undefined} />
   );
 }

@@ -104,7 +104,11 @@ const nav = [
   { id: "discipline", label: "判罚榜", icon: Flag },
   { id: "players", label: "球员档案", icon: Users },
   { id: "teams", label: "球队管理", icon: Shield },
-];
+] as const;
+function pageFromRoute(route?: string): Page {
+  if (route === "settings") return route;
+  return nav.find((item) => item.id === route)?.id ?? "overview";
+}
 const uid = () => crypto.randomUUID();
 const signed = (value: number, digits = 0) => {
   const rounded = Number(value.toFixed(digits));
@@ -362,11 +366,11 @@ export function Modal({
     </div>
   );
 }
-export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode; routePage?: string }) {
+export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?: ReactNode; routePage?: string; articleId?: string }) {
   const [rawLeague, setS] = useState<League>(emptyLeague),
     [loaded, setLoaded] = useState(false),
     [online, setOnline] = useState(true),
-    [page, setPage] = useState<Page>(() => routePage === "discipline" ? "discipline" : "overview"),
+    [page, setPage] = useState<Page>(() => pageFromRoute(routePage)),
     [dialog, setDialog] = useState<Dialog | null>(null),
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
@@ -462,6 +466,8 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
     }
   };
   const go = (p: Page) => {
+    if (p === "news" || routePage)
+      window.location.hash = p === "overview" ? "#doubles" : `#doubles/${p}`;
     setPage(p);
     setQuery("");
     setTeamFilter("");
@@ -469,12 +475,14 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
     setSelectedMatch(null);
   };
   useEffect(() => {
-    if (routePage === "discipline") {
-      setPage("discipline");
-      setSelectedMatch(null);
-      setSelectedPlayer(null);
-    }
+    const next = pageFromRoute(routePage);
+    setPage(next);
+    if (next !== "matches") setSelectedMatch(null);
+    if (next !== "players") setSelectedPlayer(null);
   }, [routePage]);
+  useEffect(() => {
+    if (page === "news" || page === "matches") window.scrollTo(0, 0);
+  }, [page, articleId]);
   const close = useCallback(() => setDialog(null), []);
   const team = (id: string) => {
     const t = s.teams.find((t) => t.id === id);
@@ -824,8 +832,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
               {page !== "news" && (
                 <div className="season-context">
                   <strong>
-                    {footballSeasonLabel(season)}
-                    {season === CURRENT_SEASON ? " · 进行中" : " · 已收官"}
+                    {footballSeasonLabel(season)} · 已收官
                   </strong>
                   <span>
                     {SEASONS.find((entry) => entry.id === season)?.period}
@@ -842,6 +849,8 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
               {page === "news" && (
                 <News
                   league={rawLeague}
+                  articleId={articleId ?? ""}
+                  onSelectArticle={(id) => { window.location.hash = id ? `#doubles/news/${id}` : "#doubles/news"; }}
                   admin={isAdmin}
                   busy={busy}
                   onSave={(action) => mutate(action, false)}
@@ -864,7 +873,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                       </span>
                       <h1>
                         {season === "s3"
-                          ? "第三赛季看板"
+                          ? "第三赛季终榜"
                           : season === "s2"
                             ? "第二赛季终榜"
                             : "联赛总览"}
@@ -896,7 +905,7 @@ export default function Home({ modeSwitch, routePage }: { modeSwitch?: ReactNode
                       </h2>
                       <p>
                         {season === "s3"
-                          ? "2026.12.07–12.20 · 场上同时会有两个球，这个赛季将会很疯狂。"
+                          ? "2026.12.07–12.20 · 张瑞航以 1475 分夺冠，胡竹霖、周晨阳分列二三。"
                           : season === "s2"
                             ? "第二赛季已封板收官 · 爆冲流终榜落定，胡竹霖登顶。"
                             : season === "s1"

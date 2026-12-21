@@ -1,10 +1,9 @@
 import { Download, Film } from "lucide-react";
 import {
-  FOOTBALL_THIRD_PERIOD,
+  SEASON_THREE_NEWS_URL,
   footballSeasonPromos,
   type SeasonPromoId,
 } from "../lib/season-promos.ts";
-import { CURRENT_SEASON } from "../lib/seasons.ts";
 import seasonOneVideo from "./assets/g-super-season-1-trailer.mp4";
 import seasonTwoVideo from "./assets/g-super-season-2-trailer.mp4";
 import seasonThreeVideo from "./assets/g-super-season-3-trailer.mp4";
@@ -48,7 +47,6 @@ export function SeasonTrailers({
   return (
     <div className={`season-showcase${single ? " is-single" : ""}`}>
       {promos.map((promo) => {
-        const current = promo.id === CURRENT_SEASON;
         const hasAnimation = promo.id === "s3";
         const filmLabel = promo.id === "s3" ? "宣传片" : "赛季短片";
         const trailers = [{
@@ -59,32 +57,22 @@ export function SeasonTrailers({
           durationSeconds: promo.durationSeconds,
         }];
         if (hasAnimation) trailers.push(doubleBallAnimation);
-        const ariaLabel = current
-          ? "G超当前赛季"
-          : promo.id === "s2"
-            ? "G超第二赛季回顾"
-            : "G超第一赛季回顾";
-        const eyebrow = current ? "CURRENT SEASON" : "SEASON RECAP";
-        const heading = current
-          ? "当前赛季"
-          : promo.id === "s2"
-            ? "第二赛季回顾"
-            : "第一赛季回顾";
-        const note = current
-          ? `赛期 ${FOOTBALL_THIRD_PERIOD} · 场上同时会有两个球，这个赛季将会很疯狂。`
+        const heading = `${promo.label}回顾`;
+        const note = promo.id === "s3"
+          ? <>张瑞航六连胜登顶，周晨阳在场下重返前三。<a href={SEASON_THREE_NEWS_URL}>阅读收官特刊</a></>
           : promo.id === "s2"
             ? "第二赛季已封板收官，终榜与收官战报已发布。"
             : "第一赛季终榜已公布。";
         return (
           <section
             className="season-trailers"
-            aria-label={ariaLabel}
+            aria-label={`G超${heading}`}
             key={promo.id}
           >
             {withHeading && (
               <header className="season-trailers-heading">
                 <div>
-                  <span>G SUPER LEAGUE / {eyebrow}</span>
+                  <span>G SUPER LEAGUE / SEASON RECAP</span>
                   <h2><Film size={21} aria-hidden="true" /> {heading}</h2>
                 </div>
                 <p>{note}</p>

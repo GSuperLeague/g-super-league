@@ -7,6 +7,7 @@ export const FOOTBALL_SECOND_THEME = "爆冲流";
 export const FOOTBALL_THIRD_THEME = "双球赛季";
 export const FOOTBALL_SPIN_TRIAL_PERIOD = "11 月 16 日至 18 日";
 export const FOOTBALL_THIRD_PERIOD = "2026.12.07–12.20";
+export const SEASON_THREE_NEWS_URL = "#doubles/news/s3-final";
 
 export function footballSeasonLabel(season: SeasonId) {
   if (season === "s1") return `${seasonName(season)} · ${FOOTBALL_FIRST_THEME}`;
@@ -64,9 +65,9 @@ export const footballSeasonPromos: SeasonPromo[] = [
     id: "s3",
     label: "第三赛季",
     theme: FOOTBALL_THIRD_THEME,
-    status: "正式进行中",
+    status: "已收官",
     durationSeconds: 18,
-    description: `场上同时会有两个球。赛期 ${FOOTBALL_THIRD_PERIOD}，这个赛季将会很疯狂。`,
+    description: `赛期 ${FOOTBALL_THIRD_PERIOD}。重温两颗球同时上桌的开季短片。`,
     article: {
       id: "gsl-s3-double-ball-preview",
       title: `第三赛季正式开赛｜${FOOTBALL_THIRD_THEME}（${FOOTBALL_THIRD_PERIOD}）`,
