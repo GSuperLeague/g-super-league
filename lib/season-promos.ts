@@ -8,6 +8,8 @@ export const FOOTBALL_THIRD_THEME = "双球赛季";
 export const FOOTBALL_SPIN_TRIAL_PERIOD = "11 月 16 日至 18 日";
 export const FOOTBALL_THIRD_PERIOD = "2026.12.07–12.20";
 export const SEASON_THREE_NEWS_URL = "#doubles/news/s3-final";
+export const SEASON_FOUR_PREVIEW_ID = "s4-preview";
+export const SEASON_FOUR_PREVIEW_URL = `#doubles/news/${SEASON_FOUR_PREVIEW_ID}`;
 
 export function footballSeasonLabel(season: SeasonId) {
   if (season === "s1") return `${seasonName(season)} · ${FOOTBALL_FIRST_THEME}`;
@@ -16,7 +18,9 @@ export function footballSeasonLabel(season: SeasonId) {
   return seasonName(season);
 }
 
-export type SeasonPromoId = "s1" | "s2" | "s3";
+export type SeasonPromoId = "s1" | "s2" | "s3" | "s4";
+// A preview can be published before the competition and its scoring rules exist.
+export type FootballNews = NewsArticle | (Omit<NewsArticle, "season"> & { season: "s4" });
 
 type SeasonPromo = {
   id: SeasonPromoId;
@@ -25,7 +29,7 @@ type SeasonPromo = {
   status: string;
   durationSeconds: number;
   description: string;
-  article: NewsArticle;
+  article: FootballNews;
 };
 
 export const footballSeasonPromos: SeasonPromo[] = [
@@ -75,6 +79,22 @@ export const footballSeasonPromos: SeasonPromo[] = [
       body: `G超桌足第三赛季「${FOOTBALL_THIRD_THEME}」已于 2026 年 12 月 7 日 00:00 正式开赛，赛期至 12 月 20 日。\n\n双球赛季里，场上将同时出现两个球！左右开弓、双线攻防、中场双球对撞乃至双球连破球门——这个赛季将会很疯狂。\n\n双打起始分为 1200 加上第二赛季终榜段位分超过 1200 部分的 33%（加分四舍五入），总分、前锋分、后卫分分别继承；每日位置首胜 +10 与参与奖励 +5 照常生效。第二赛季「${FOOTBALL_SECOND_THEME}」数据已正式封板。\n\n下方为 18 秒双球赛季宣传片与 3D 动画版。`,
       season: "s3",
       publishedAt: SEASON_THREE_START,
+    },
+  },
+  {
+    id: "s4",
+    label: "第四赛季",
+    theme: "点球赛季",
+    status: "赛季预告",
+    durationSeconds: 18,
+    description: "发球就是点球。比分还是 0:0，门将已经在猜第一脚往哪儿打。",
+    article: {
+      id: SEASON_FOUR_PREVIEW_ID,
+      title: "第四赛季预告｜发球就是点球",
+      summary: "上赛季，35 场双打里有 6 场靠点球决胜。到了「点球赛季」，第一脚就能改写比分。",
+      body: "还记得张瑞航和五点五各进六球的那一场吗？当时比分是 6:6，张瑞航罚进最后一球，7:6 拿下比赛。\n\n第四赛季，把那一刻搬到开场。发球就踢点球，射手和门将从 0:0 开始斗心眼。\n\n如果第一球交给你，对面门将已经往左挪了半步。你打右边，还是赌他会扑回来？\n\n开赛时间和具体罚球细则将在赛前公布。",
+      season: "s4",
+      publishedAt: "2026-12-21T16:18:00+08:00",
     },
   },
 ];

@@ -1047,6 +1047,7 @@ export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?
                     }}
                     onAnalytics={() => go("analytics")}
                   />
+                  {season === "s3" && <SeasonTrailers season="s4" />}
                   {season !== "beta" && (
                     <SeasonTrailers
                       seasons={[season]}

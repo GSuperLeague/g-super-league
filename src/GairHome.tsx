@@ -170,6 +170,7 @@ export default function GairHome() {
             <span className="gair-visual-caption">小小球场，大大热爱。</span>
           </div>
         </section>
+        <SeasonTrailers season="s4" />
         <HomeGallerySpotlight />
         <SeasonTrailers seasons={[CURRENT_SEASON]} />
         <LeagueAnnouncements />
