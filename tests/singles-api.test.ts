@@ -40,7 +40,7 @@ class Database {
         },
         first: async () =>
           sql.includes("FROM league")
-            ? this.document
+            ? this.document && { ...this.document, shape: "object", mode: JSON.parse(this.document.data).mode ?? null }
             : (this.photos.get(values[0] as string) ?? null),
       }),
     };

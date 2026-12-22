@@ -261,7 +261,7 @@ export function News({
               <ArrowLeft size={16} />
               全部新闻
             </button>
-            {admin && article.id !== SEASON_FOUR_NEWS_ID && (
+            {admin && (
               <div className="news-actions">
                 <button
                   className="icon-btn"

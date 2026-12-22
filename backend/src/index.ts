@@ -2,11 +2,22 @@ import {applyAction,emptyLeague} from '../../lib/league.ts';
 import {applySinglesAction,emptySinglesLeague} from '../../lib/singles.ts';
 export interface Env { DB:D1Database; DB_SINGLES?:D1Database; BUCKET?:R2Bucket; ALLOWED_ORIGINS:string; ADMIN_TOKEN:string; SINGLES_ADMIN_TOKEN?:string }
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+type StoredLeague = {data:string;revision:number;shape:string;mode:string|null};
 async function row(env:Env,singles=false){
- await env.DB.prepare('INSERT OR IGNORE INTO league (id,data,revision) VALUES (?,?,0)').bind('main',JSON.stringify(singles?emptySinglesLeague():emptyLeague())).run();
- const result=(await env.DB.prepare('SELECT data,revision FROM league WHERE id=?').bind('main').first<{data:string;revision:number}>())!;
- if((JSON.parse(result.data).mode==='singles')!==singles)throw new Error('Database mode mismatch');
+ // Validate the document in D1 so reads do not materialize the entire match history in JS.
+ const read=()=>env.DB.prepare(
+  "SELECT data,revision,CASE WHEN json_valid(data) THEN json_type(data) END AS shape,json_extract(data,'$.mode') AS mode FROM league WHERE id=?"
+ ).bind('main').first<StoredLeague>();
+ let result=await read();
+ if(!result){
+  await env.DB.prepare('INSERT OR IGNORE INTO league (id,data,revision) VALUES (?,?,0)').bind('main',JSON.stringify(singles?emptySinglesLeague():emptyLeague())).run();
+  result=await read();
+ }
+ if(!result||result.shape!=='object'||!Number.isSafeInteger(result.revision)||(result.mode==='singles')!==singles)throw new Error('Database mode mismatch');
  return result;
+}
+function leagueResponse(data:string,revision:number){
+ return new Response(`{"data":${data},"revision":${revision}}`,{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 }
 async function authorized(request:Request,env:Env){
  if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<24)return false;
@@ -23,9 +34,9 @@ export async function handle(request:Request,env:Env):Promise<Response>{
   if(!env.DB_SINGLES||env.DB_SINGLES===env.DB)return json({error:'单打数据库尚未配置',code:'SINGLES_UNAVAILABLE'},503);
   env={...env,DB:env.DB_SINGLES,BUCKET:undefined,ADMIN_TOKEN:env.SINGLES_ADMIN_TOKEN??env.ADMIN_TOKEN};
   // A misconfigured binding must not expose doubles records or avatars.
-  await row(env,true);
+  if(path!=='/api/league')await row(env,true);
  }
- if(request.method==='GET'&&path==='/api/league'){const r=await row(env,singles);return json({data:JSON.parse(r.data),revision:r.revision})}
+ if(request.method==='GET'&&path==='/api/league'){const r=await row(env,singles);return leagueResponse(r.data,r.revision)}
  if(request.method==='GET'&&/^\/api\/photos\/[a-f0-9-]+$/.test(path)){
   if(env.BUCKET){
    const object=await env.BUCKET.get(path.replace('/api/',''));
@@ -59,7 +70,7 @@ export async function handle(request:Request,env:Env):Promise<Response>{
    try{data=singles?applySinglesAction(JSON.parse(r.data),action):applyAction(JSON.parse(r.data),action)}catch(e){return json({error:e instanceof Error?e.message:'提交信息有误'},400)}
    const encoded=JSON.stringify(data);if(encoded.length>1800000)return json({error:'记录容量已满，请导出备份'},400);
    const result=await env.DB.prepare('UPDATE league SET data=?,revision=revision+1 WHERE id=? AND revision=?').bind(encoded,'main',r.revision).run();
-   if(result.meta.changes===1)return json({data,revision:r.revision+1});
+   if(result.meta.changes===1)return leagueResponse(encoded,r.revision+1);
   }
   return json({error:'另一位记录员正在更新，请重试'},409);
  }

@@ -15,3 +15,29 @@ test('D1 avatars round-trip the uploaded bytes without an R2 subscription',async
  assert.equal(downloaded.headers.get('Content-Type'),'image/jpeg');assert.deepEqual(new Uint8Array(await downloaded.arrayBuffer()),bytes);
  const missing=await worker.fetch(new Request('https://api.example/api/photos/abc'),photoEnv);assert.equal(missing.status,404);
 });
+
+test("large league reads preserve the JSON envelope without writing on every poll",async()=>{
+ const {Miniflare}=await import("miniflare");
+ const mf=new Miniflare({modules:true,script:"export default { fetch(){ return new Response() } }",compatibilityDate:"2026-05-15",d1Databases:{DB:"league-read-test"}});
+ try{
+  const db=await mf.getD1Database("DB");
+  await db.prepare("CREATE TABLE league (id TEXT PRIMARY KEY,data TEXT NOT NULL,revision INTEGER NOT NULL)").run();
+  const headers={Origin:env.ALLOWED_ORIGINS};
+  const read=()=>worker.fetch(new Request("https://api.example/api/league",{headers}),{...env,DB:db as unknown as D1Database});
+  assert.equal((await read()).status,200);
+  await db.prepare("CREATE TRIGGER refuse_insert BEFORE INSERT ON league BEGIN SELECT RAISE(ABORT, 'unexpected write'); END").run();
+  const data={matches:Array.from({length:300},(_,i)=>({id:i,notes:'门将 "save" '.repeat(390)}))};
+  const update=(raw:string)=>db.prepare("UPDATE league SET data=?,revision=65 WHERE id='main'").bind(raw).run();
+  await update(JSON.stringify(data));
+  const response=await read();
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("Cache-Control"),"no-store");
+  assert.match(response.headers.get("Content-Type")||"",/^application\/json/);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"),env.ALLOWED_ORIGINS);
+  assert.deepEqual(await response.json(),{data,revision:65});
+  for (const invalid of ['{"mode":"singles"}','null','[]','{"data":true},"extra":1']){
+   await update(invalid);
+   assert.equal((await read()).status,503);
+  }
+ }finally{await mf.dispose()}
+});
