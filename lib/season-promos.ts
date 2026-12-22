@@ -8,19 +8,19 @@ export const FOOTBALL_THIRD_THEME = "双球赛季";
 export const FOOTBALL_SPIN_TRIAL_PERIOD = "11 月 16 日至 18 日";
 export const FOOTBALL_THIRD_PERIOD = "2026.12.07–12.20";
 export const SEASON_THREE_NEWS_URL = "#doubles/news/s3-final";
-export const SEASON_FOUR_PREVIEW_ID = "s4-preview";
-export const SEASON_FOUR_PREVIEW_URL = `#doubles/news/${SEASON_FOUR_PREVIEW_ID}`;
+export const FOOTBALL_FOURTH_THEME = "门将赛季";
+export const SEASON_FOUR_NEWS_ID = "s4-opening";
+export const SEASON_FOUR_NEWS_URL = `#doubles/news/${SEASON_FOUR_NEWS_ID}`;
 
 export function footballSeasonLabel(season: SeasonId) {
   if (season === "s1") return `${seasonName(season)} · ${FOOTBALL_FIRST_THEME}`;
   if (season === "s2") return `${seasonName(season)} · ${FOOTBALL_SECOND_THEME}`;
   if (season === "s3") return `${seasonName(season)} · ${FOOTBALL_THIRD_THEME}`;
+  if (season === "s4") return `${seasonName(season)} · ${FOOTBALL_FOURTH_THEME}`;
   return seasonName(season);
 }
 
-export type SeasonPromoId = "s1" | "s2" | "s3" | "s4";
-// A preview can be published before the competition and its scoring rules exist.
-export type FootballNews = NewsArticle | (Omit<NewsArticle, "season"> & { season: "s4" });
+export type SeasonPromoId = Exclude<SeasonId, "beta">;
 
 type SeasonPromo = {
   id: SeasonPromoId;
@@ -29,7 +29,7 @@ type SeasonPromo = {
   status: string;
   durationSeconds: number;
   description: string;
-  article: FootballNews;
+  article: NewsArticle;
 };
 
 export const footballSeasonPromos: SeasonPromo[] = [
@@ -84,17 +84,17 @@ export const footballSeasonPromos: SeasonPromo[] = [
   {
     id: "s4",
     label: "第四赛季",
-    theme: "点球赛季",
-    status: "赛季预告",
+    theme: FOOTBALL_FOURTH_THEME,
+    status: "进行中",
     durationSeconds: 18,
-    description: "发球就是点球。比分还是 0:0，门将已经在猜第一脚往哪儿打。",
+    description: "门将发球，全场对轰。热身取胜的一方先开球，打到 6:6 再上点球大战。",
     article: {
-      id: SEASON_FOUR_PREVIEW_ID,
-      title: "第四赛季预告｜发球就是点球",
-      summary: "上赛季，35 场双打里有 6 场靠点球决胜。到了「点球赛季」，第一脚就能改写比分。",
-      body: "还记得张瑞航和五点五各进六球的那一场吗？当时比分是 6:6，张瑞航罚进最后一球，7:6 拿下比赛。\n\n第四赛季，把那一刻搬到开场。发球就踢点球，射手和门将从 0:0 开始斗心眼。\n\n如果第一球交给你，对面门将已经往左挪了半步。你打右边，还是赌他会扑回来？\n\n开赛时间和具体罚球细则将在赛前公布。",
+      id: SEASON_FOUR_NEWS_ID,
+      title: "门将赛季开打｜第一脚，从自家门前轰出去",
+      summary: "G超桌足第四赛季于 12 月 21 日开赛。前两天打完 9 场双打，正好 100 球。雷可洋首日三战全胜，陆鹏睿次日六战五胜。",
+      body: "开场，先猜门将要打哪边。\n\n12 月 21 日，雷可洋连赢三场。第二天的首局，胡竹霖和五点五包办全部 12 球，竹霖以一脚点球把比分定在 7:5。场边很快有了新提议，干脆让门将也来攻一回。\n\n双方先试了一局任意球。陆鹏睿和胡竹霖以 7:1 取胜。接下来的四局，球从自家门前直接轰向对方球门。热身胜方先发，丢球方重新开球。门将既要守住近角，也得找准对面那条缝。\n\n最后一局，陆鹏睿和五点五一度以 2:4 落后。鹏睿连追两球，随后两次扳平，把比赛拖进点球大战。胡竹霖最后一罚未进，鹏睿罚中，7:6。\n\n首轮四场前锋点球、一场任意球和四场门将对轰全部计入第四赛季。点球大战只计制胜一球。双打总分、前锋分和后卫分分别继承上一季高出 1200 分部分的 33%，每日位置首胜和参与奖励照常结算。",
       season: "s4",
-      publishedAt: "2026-12-21T16:18:00+08:00",
+      publishedAt: "2026-12-22T15:00:00+08:00",
     },
   },
 ];

@@ -3,6 +3,7 @@ import type { League, Match, Player } from "./league.ts";
 import { buildParticipationAwards, participationKey } from "./daily-rewards.ts";
 import {
   inheritRating,
+  PREVIOUS_SEASON,
   matchSeason,
   seasonName,
   buildFirstWinAwards,
@@ -576,11 +577,10 @@ export function leagueForSeason(league: League, season: SeasonId): League {
   };
   if (season === "beta") return beta;
   const s2Archive = season === "s2" ? league.seasonArchives?.s2 : undefined;
-  const priorSeason: SeasonId =
-    season === "s3" ? "s2" : season === "s2" ? "s1" : "beta";
-  const savedSeeds = league.seasonArchives?.[priorSeason]?.nextSeasonSeeds;
+  const priorSeason = PREVIOUS_SEASON[season];
+  const savedSeeds = priorSeason === "s3" ? undefined : league.seasonArchives?.[priorSeason]?.nextSeasonSeeds;
   const previous =
-    (season === "s2" || season === "s3") && savedSeeds
+    season !== "s1" && savedSeeds
       ? []
       : analyzeLeague(
           priorSeason === "beta" ? beta : leagueForSeason(league, priorSeason),
@@ -607,7 +607,7 @@ export function leagueForSeason(league: League, season: SeasonId): League {
         previous.map((p) => {
           const seed = (role: Role) => ({
             ...inheritRating(p.rankPoints[role], p.mmr[role]),
-            ...((season === "s2" || season === "s3") && {
+            ...(season !== "s1" && {
               uncertainty: doublesInitialUncertainty(p.ratedGames[role]),
             }),
           });

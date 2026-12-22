@@ -5,14 +5,19 @@ export const SEASON_TWO_START = "2026-11-16T00:00:00+08:00";
 export const SEASON_TWO_SPIN_END = "2026-11-19T00:00:00+08:00";
 export const SEASON_THREE_START = "2026-12-07T00:00:00+08:00";
 export const SEASON_THREE_END = "2026-12-20T23:59:59.999+08:00";
+export const SEASON_FOUR_START = "2026-12-21T00:00:00+08:00";
 export const SEASON_INHERITANCE = 0.33;
 export const SEASONS = [
+  { id: "s4", name: "第四赛季", period: "2026.12.21 起" },
   { id: "s3", name: "第三赛季", period: "2026.12.07–12.20" },
   { id: "s2", name: "第二赛季", period: "2026.11.16–12.06" },
   { id: "s1", name: "第一赛季", period: "2026.11.02–11.15" },
   { id: "beta", name: "beta赛季", period: "2026.11.01 截止" },
 ] as const;
 export type SeasonId = (typeof SEASONS)[number]["id"];
+export const PREVIOUS_SEASON = {
+  s4: "s3", s3: "s2", s2: "s1", s1: "beta",
+} as const satisfies Record<Exclude<SeasonId, "beta">, SeasonId>;
 export const CURRENT_SEASON = SEASONS[0].id;
 export type RatingSeed = { rankPoints: number; mmr: number; uncertainty?: number };
 export type SeasonArchive<T, M, P, Team> = {
@@ -159,6 +164,7 @@ export function assertSeasonWritable(
 
 export function matchSeason(time: string): SeasonId {
   const matchTime = Date.parse(time);
+  if (matchTime >= Date.parse(SEASON_FOUR_START)) return "s4";
   if (matchTime >= Date.parse(SEASON_THREE_START)) return "s3";
   if (matchTime >= Date.parse(SEASON_TWO_START)) return "s2";
   return matchTime < Date.parse(SEASON_START) ? "beta" : "s1";

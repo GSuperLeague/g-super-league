@@ -1,7 +1,7 @@
 import { Award, LockKeyhole, Newspaper, Zap } from "lucide-react";
 import { spinTrialActive } from "../lib/seasons.ts";
 import type { FirstWinPolicy, SeasonId } from "../lib/seasons.ts";
-import { FOOTBALL_SPIN_TRIAL_PERIOD, SEASON_THREE_NEWS_URL } from "../lib/season-promos.ts";
+import { FOOTBALL_SPIN_TRIAL_PERIOD, SEASON_THREE_NEWS_URL, SEASON_FOUR_NEWS_URL } from "../lib/season-promos.ts";
 import "./scoring-policy.css";
 export function ScoringNotice({
   season,
@@ -35,6 +35,14 @@ export function ScoringNotice({
     );
   return (
     <>
+      {season === "s4" && !singles && (
+        <div className="scoring-policy-notice spin-trial" role="note">
+          <Newspaper size={16} aria-hidden="true" />
+          <span>
+            <b>门将赛季开赛</b> · 前两日 9 场双打，100 粒进球。<a href={SEASON_FOUR_NEWS_URL}>阅读开赛战报</a>
+          </span>
+        </div>
+      )}
       {season === "s3" && !singles && (
         <div className="scoring-policy-notice spin-trial" role="note">
           <Newspaper size={16} aria-hidden="true" />
