@@ -832,7 +832,7 @@ export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?
               {page !== "news" && (
                 <div className="season-context">
                   <strong>
-                    {footballSeasonLabel(season)} · 已收官
+                    {footballSeasonLabel(season)} · {season === CURRENT_SEASON ? "进行中" : "已收官"}
                   </strong>
                   <span>
                     {SEASONS.find((entry) => entry.id === season)?.period}
@@ -872,7 +872,9 @@ export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?
                         THE HOME OF TABLE FOOTBALL
                       </span>
                       <h1>
-                        {season === "s3"
+                        {season === "s4"
+                          ? "第四赛季看板"
+                          : season === "s3"
                           ? "第三赛季终榜"
                           : season === "s2"
                             ? "第二赛季终榜"
@@ -895,7 +897,9 @@ export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?
                         G超 · 桌面足球超级联赛
                       </div>
                       <h2>
-                        {season === "s3"
+                        {season === "s4"
+                          ? <>门将<br /><span>第四赛季</span></>
+                          : season === "s3"
                           ? <>双球<br /><span>第三赛季</span></>
                           : season === "s2"
                             ? <>爆冲流<br /><span>第二赛季</span></>
@@ -904,7 +908,9 @@ export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?
                               : <>每一球，<br />都<span>算数。</span></>}
                       </h2>
                       <p>
-                        {season === "s3"
+                        {season === "s4"
+                          ? "12 月 21 日开赛 · 门将发球，全场对轰。6:6 后进入点球大战。"
+                          : season === "s3"
                           ? "2026.12.07–12.20 · 张瑞航以 1475 分夺冠，胡竹霖、周晨阳分列二三。"
                           : season === "s2"
                             ? "第二赛季已封板收官 · 爆冲流终榜落定，胡竹霖登顶。"
@@ -1047,7 +1053,6 @@ export default function Home({ modeSwitch, routePage, articleId }: { modeSwitch?
                     }}
                     onAnalytics={() => go("analytics")}
                   />
-                  {season === "s3" && <SeasonTrailers season="s4" />}
                   {season !== "beta" && (
                     <SeasonTrailers
                       seasons={[season]}

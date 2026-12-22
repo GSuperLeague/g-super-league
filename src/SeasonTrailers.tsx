@@ -1,7 +1,7 @@
 import { Download, Film } from "lucide-react";
 import {
   SEASON_THREE_NEWS_URL,
-  SEASON_FOUR_PREVIEW_URL,
+  SEASON_FOUR_NEWS_URL,
   footballSeasonPromos,
   type SeasonPromoId,
 } from "../lib/season-promos.ts";
@@ -13,8 +13,8 @@ import seasonOnePoster from "./assets/g-super-season-1-poster.jpg";
 import seasonTwoPoster from "./assets/g-super-season-2-poster.jpg";
 import seasonThreePoster from "./assets/g-super-season-3-poster.jpg";
 import doubleBallAnimationPoster from "./assets/g-super-season-3-animation-poster.jpg";
-import seasonFourVideo from "./assets/g-super-season-4-penalty-preview.mp4";
-import seasonFourPoster from "./assets/g-super-season-4-penalty-poster.jpg";
+import seasonFourVideo from "./assets/g-super-season-4-keepers.mp4";
+import seasonFourPoster from "./assets/g-super-season-4-keepers.jpg";
 import "./season-trailers.css";
 
 const media: Record<SeasonPromoId, { video: string; poster: string }> = {
@@ -52,8 +52,8 @@ export function SeasonTrailers({
     <div className={`season-showcase${single ? " is-single" : ""}`}>
       {promos.map((promo) => {
         const hasAnimation = promo.id === "s3";
-        const preview = promo.id === "s4";
-        const filmLabel = preview ? "预告片" : hasAnimation ? "宣传片" : "赛季短片";
+        const active = promo.id === "s4";
+        const filmLabel = active || hasAnimation ? "宣传片" : "赛季短片";
         const trailers = [{
           ...media[promo.id],
           title: promo.theme,
@@ -62,9 +62,9 @@ export function SeasonTrailers({
           durationSeconds: promo.durationSeconds,
         }];
         if (hasAnimation) trailers.push(doubleBallAnimation);
-        const heading = `${promo.label}${preview ? "预告" : "回顾"}`;
-        const note = preview
-          ? <a href={SEASON_FOUR_PREVIEW_URL}>阅读赛季预告</a>
+        const heading = `${promo.label}${active ? "进行中" : "回顾"}`;
+        const note = active
+          ? <a href={SEASON_FOUR_NEWS_URL}>阅读开赛战报</a>
           : promo.id === "s3"
           ? <>张瑞航六连胜登顶，周晨阳在场下重返前三。<a href={SEASON_THREE_NEWS_URL}>阅读收官特刊</a></>
           : promo.id === "s2"
@@ -77,9 +77,9 @@ export function SeasonTrailers({
             key={promo.id}
           >
             {withHeading && (
-              <header className={`season-trailers-heading${preview ? " is-preview" : ""}`}>
+              <header className={`season-trailers-heading${active ? " is-active" : ""}`}>
                 <div>
-                  <span>G SUPER LEAGUE / SEASON {preview ? "PREVIEW" : "RECAP"}</span>
+                  <span>G SUPER LEAGUE / SEASON {active ? "LIVE" : "RECAP"}</span>
                   <h2><Film size={21} aria-hidden="true" /> {heading}</h2>
                 </div>
                 <p>{note}</p>

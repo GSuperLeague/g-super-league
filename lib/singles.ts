@@ -2,6 +2,7 @@ import type { Goal, League, Player } from "./league.ts";
 import { buildParticipationAwards, participationKey } from "./daily-rewards.ts";
 import {
   inheritRating,
+  PREVIOUS_SEASON,
   matchSeason,
   seasonName,
   buildFirstWinAwards,
@@ -453,14 +454,14 @@ export function singlesForSeason(
       league.matches.filter((m) => matchSeason(m.time) === "beta"),
   };
   if (season === "beta") return beta;
-  const priorSeason = season === "s3" ? "s2" : season === "s2" ? "s1" : "beta";
+  const priorSeason = PREVIOUS_SEASON[season];
   const next: SinglesLeague = {
     ...league,
     seasonId: season,
     settings: { ...league.settings, season: seasonName(season) },
     matches: league.matches.filter((m) => matchSeason(m.time) === season),
     ratingSeeds:
-      league.seasonArchives?.[priorSeason]?.nextSeasonSeeds ||
+      (priorSeason === "s3" ? undefined : league.seasonArchives?.[priorSeason]?.nextSeasonSeeds) ||
       Object.fromEntries(
         analyzeSingles(priorSeason === "beta" ? beta : singlesForSeason(league, priorSeason)).map((p) => [
           p.player.id,

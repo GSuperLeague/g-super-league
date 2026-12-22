@@ -184,7 +184,7 @@ export function RankLeaders({
 }) {
   const data = useMemo(() => analyzeLeague(league), [league]);
   const [role, setRole] = useState<Role>("overall");
-  if (league.seasonId === "s2" || league.seasonId === "s3") {
+  if (league.seasonId === "s2" || league.seasonId === "s3" || league.seasonId === "s4") {
     const rows = [...data.players].sort((a, b) =>
       b.rankPoints[role] - a.rankPoints[role] ||
       b[role].games - a[role].games ||
@@ -567,7 +567,7 @@ export function PlayerProfile({
           {
             label: `${role === "overall" ? "总" : roleLabels[role]}段位分`,
             value: <DoublesRankScore stats={stats} role={role} showTier />,
-            sub: league.seasonId === "s2" || league.seasonId === "s3"
+            sub: league.seasonId === "s2" || league.seasonId === "s3" || league.seasonId === "s4"
               ? `起始 ${league.ratingSeeds?.[player.id]?.[role]?.rankPoints ?? RATING_BASE} 分 · ${stats.ratedGames[role]} 场有效计分`
               : `${stats.ratedGames[role]} 场有效计分`,
             tone: "blue",
@@ -2491,14 +2491,14 @@ function Methods({ trueSkill }: { trueSkill: boolean }) {
             1；最终乘倍率并四舍五入。胜场最低加 0 分，
             负场不会加分；钻石起平局不再固定加分。
             总段位分与位置段位分独立计算。完整记录四个位置的 2 对 2
-            完赛计分；筛选范围改变时从本赛季起始分重算。第一赛季每日前锋首胜、后卫首胜各额外加10分，总分每日最多加20；对应位置各加10。当天有效参与但没有任何位置首胜，总段位分加5，位置段位不加参与分；当天取得任一首胜，参与分取消，只保留首胜奖励。每日奖励不参与基础结算、净胜球倍率或实力估计，资格按完整赛季与北京时间确定，切换筛选不会重新领取。
+            完赛计分；筛选范围改变时从本赛季起始分重算。自第一赛季起，每日前锋首胜、后卫首胜各额外加10分，总分每日最多加20；对应位置各加10。当天有效参与但没有任何位置首胜，总段位分加5，位置段位不加参与分；当天取得任一首胜，参与分取消，只保留首胜奖励。每日奖励不参与基础结算、净胜球倍率或实力估计，资格按完整赛季与北京时间确定，切换筛选不会重新领取。
           </p>
         </div>
         <div>
           <h3>赛季继承</h3>
           <p>
             北京时间 2026 年 11 月 2 日零点前归入 beta赛季，
-            此后归入第一赛季。新赛季段位分为 1200 + 四舍五入（旧分超出 1200
+            此后按各赛季的开赛日期划分。新赛季段位分为 1200 + 四舍五入（旧分超出 1200
             的部分 × 33%），低于 1200 回到
             1200。总分和两个位置分别继承；积分、胜负和进失球从零累计。beta封存后沿用终榜快照及固定继承分；第一赛季的首胜奖励不影响beta。
           </p>

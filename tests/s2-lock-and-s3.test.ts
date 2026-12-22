@@ -16,6 +16,7 @@ import {
   CURRENT_SEASON,
   FIRST_WIN_POLICY,
   SEASON_THREE_START,
+  SEASON_FOUR_START,
   SEASON_TWO_START,
   inheritRating,
   isSeasonLocked,
@@ -74,8 +75,7 @@ function record(league: League, id: string, time: string, homeScore = 7, awaySco
   });
 }
 
-test("season 3 boundary and CURRENT_SEASON start on 2026-12-07 Beijing midnight", () => {
-  assert.equal(CURRENT_SEASON, "s3");
+test("season 3 starts on 2026-12-07 Beijing midnight", () => {
   assert.equal(matchSeason("2026-12-06T23:59:59.999+08:00"), "s2");
   assert.equal(matchSeason("2026-12-06T16:00:00Z"), "s3");
   assert.equal(matchSeason(SEASON_THREE_START), "s3");
@@ -231,4 +231,30 @@ test("D1 migration 0004_s2_archive_lock protects archived S2 rows while allowing
   } finally {
     await mf.dispose();
   }
+});
+
+test("keeper season starts at Beijing midnight, seeds from S3 and keeps previous standings", () => {
+  assert.equal(CURRENT_SEASON, "s4");
+  assert.equal(matchSeason("2026-12-20T15:59:59.999Z"), "s3");
+  assert.equal(matchSeason("2026-12-20T16:00:00Z"), "s4");
+  const prior = record(fixture(), "s3-final", "2026-12-20T22:00:00+08:00", 7, 4);
+  const before = analyzeLeague(leagueForSeason(prior, "s3"));
+  const league = record(prior, "s4-1", SEASON_FOUR_START, 7, 5);
+  const current = leagueForSeason(league, "s4");
+  assert.deepEqual(analyzeLeague(leagueForSeason(league, "s3")), before);
+  assert.deepEqual(current.matches.map(m => m.id), ["s4-1"]);
+  const after = analyzeLeague(current);
+  for (const player of before.players) {
+    for (const role of ["overall", "forward", "defender"] as const) {
+      const expected = inheritRating(player.rankPoints[role], player.mmr[role]);
+      const seed = current.ratingSeeds![player.player.id][role];
+      assert.equal(seed.rankPoints, expected.rankPoints);
+      assert.equal(seed.mmr, expected.mmr);
+      assert.ok(seed.uncertainty);
+    }
+  }
+  const winner = after.players.find(p => p.player.id === "p1")!;
+  assert.equal(winner.firstWinPoints.forward, 10);
+  assert.ok(winner.ratingUncertainty!.forward < current.ratingUncertaintySeeds!.p1.forward);
+  assert.equal(after.players.find(p => p.player.id === "p3")!.participationPoints, 5);
 });

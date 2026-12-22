@@ -33,8 +33,8 @@
 .season-trailer-card.s4 .season-trailer-label b { color: #173621; background: #d3ff57; }
 .season-trailer-card.s4 h3 { color: #f9fbe9; font-size: clamp(26px, 3.3cqw, 42px); margin: 16px 0 10px; }
 .season-trailer-card.s4 p { color: #deebde; font-size: 15px; line-height: 1.8; text-wrap: balance; }
-.season-trailers-heading.is-preview { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.season-trailers-heading.is-preview p { align-self: end; margin: 0; font-size: 13px; }
+.season-trailers-heading.is-active { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.season-trailers-heading.is-active p { align-self: end; margin: 0; font-size: 13px; }
 .season-trailer-card.s4 footer { color: #bcd6c4; font-size: 12px; border-color: #ffffff30; }
 .season-trailer-card.s4 .season-trailer-copy a { color: #162b20; background: #d3ff57; font-size: 13px; }
 @media (max-width: 720px) {

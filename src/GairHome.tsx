@@ -14,7 +14,7 @@ import gSuperLeagueLogo from "./assets/g-super-league-logo-640.png";
 import { LeagueAnnouncements } from "./LeagueAnnouncements";
 import { SeasonTrailers } from "./SeasonTrailers";
 import { HomeGallerySpotlight } from "./HomeGallerySpotlight";
-import { FOOTBALL_THIRD_PERIOD, footballSeasonLabel, SEASON_THREE_NEWS_URL } from "../lib/season-promos.ts";
+import { footballSeasonLabel, SEASON_FOUR_NEWS_URL } from "../lib/season-promos.ts";
 import { CURRENT_SEASON } from "../lib/seasons.ts";
 import "./gair.css";
 export function ShuttleIcon({ size = 24 }: { size?: number }) {
@@ -170,9 +170,9 @@ export default function GairHome() {
             <span className="gair-visual-caption">小小球场，大大热爱。</span>
           </div>
         </section>
-        <SeasonTrailers season="s4" />
+        <SeasonTrailers season={CURRENT_SEASON} />
         <HomeGallerySpotlight />
-        <SeasonTrailers seasons={[CURRENT_SEASON]} />
+        <SeasonTrailers season="s3" />
         <LeagueAnnouncements />
         <div className="gair-section-heading">
           <div>
@@ -195,7 +195,7 @@ export default function GairHome() {
               <span className="gair-eyebrow">TABLE FOOTBALL</span>
               <h2>G超 · 桌足联赛</h2>
               <p>
-                第三赛季「双球赛季」已收官（{FOOTBALL_THIRD_PERIOD}），张瑞航以 1475 分夺冠。
+                第四赛季「门将赛季」已于 12 月 21 日开赛。门将发球，全场对轰。
               </p>
               <div className="gair-card-counts">
                 <span>
@@ -209,7 +209,7 @@ export default function GairHome() {
                 <a href="#doubles">
                   进入桌足联赛 <ArrowUpRight size={17} />
                 </a>
-                <a href={SEASON_THREE_NEWS_URL}>收官特刊 <ArrowUpRight size={17} /></a>
+                <a href={SEASON_FOUR_NEWS_URL}>开赛战报 <ArrowUpRight size={17} /></a>
               </div>
             </div>
             <img
