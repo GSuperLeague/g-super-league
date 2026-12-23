@@ -3,6 +3,17 @@ import type { GalleryLeague, GalleryMemeAnalysis, GalleryPhoto, HomeGalleryItem 
 // Frontend fallback for newly uploaded photos whose analyses are not yet written to D1 gallery_photo_details.
 // D1 `item.analysis` always takes priority once populated.
 export const FALLBACK_CURATED_ANALYSES: Record<string, GalleryMemeAnalysis> = {
+  // [football] 2026-12-23 Packed meeting room: late entrant walks through the glass door balancing an open silver MacBook while everyone turns around grinning and waving
+  "e9c644b3af593d4aefafe419c240228e5d4a2140d2d334d17a7a554e12af153e": {
+    title: "《会议室压轴登场：单手托 MacBook，收获全员注目礼》",
+    tags: ["压轴入场", "全场回头杀", "会议室满员"],
+    punchline:
+      "玻璃门一推开，主角右手握手机、左手稳稳托着一台已经掀开屏幕的银色 MacBook 缓缓入场——满屋子九双眼睛瞬间齐刷刷回头，笑得一个比一个灿烂，右边兄弟甚至激动到挥手挥出了残影！",
+    analysis:
+      "一张自带 BGM 的会议室全景抓拍：屋里早就挤到连后排白板墙根都加座、人手一台电脑抱在腿上办公，此刻门一开，压轴选手托着电脑像端着圣旨闪亮登场，瞬间点燃全屋吃瓜气氛。门后兄弟笑到仰头、左侧全员围观憋笑，唯一的问题是——满屋子看着都挺欢迎他，就是谁也没给他留把椅子。",
+    verdict: "进门排面拉满，全员起立鼓掌就差一步——现在请找找哪儿还有空座。",
+    provider: "Gemini",
+  },
   // [football] 2026-12-21 Working on the mosaic-blurred Gallery page on MacBook with a big bottle of Coke, captured in HD from behind
   "f713194f47774d8b64084eb519b8b4a14a9018c7cc52a4800d754ae2d88cec64": {
     title: "《图库套娃名场面：正在给图库打码，结果自己先上了图库》",

@@ -69,7 +69,7 @@ test("authenticated commentary and caption take priority over generic league tex
   assert.ok(unknownBadminton.title.includes("GB"));
 
   const fallbackEntries = Object.entries(FALLBACK_CURATED_ANALYSES);
-  assert.equal(fallbackEntries.length, 4);
+  assert.equal(fallbackEntries.length, 5);
   for (const [id, entry] of fallbackEntries) {
     assert.match(id, /^[0-9a-f]{64}$/);
     assert.ok(entry.title.length > 0);
